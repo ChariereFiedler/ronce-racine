@@ -21,6 +21,57 @@ their frontmatter; this file tracks the toolkit as a whole.
   backstop. The full audit grows from
   214 to 215 questions.
 - **`ronce` mod 0.6.0 - the project's ticket form, enforced by the harness.** A
+- **`ronce` mod 0.8.0 - the skills a prompt calls for are loaded by default and
+  enforced.** A prompt that calls for a skill now carries the skill's text, not
+  only its name, and the mod refuses Write, Edit, NotebookEdit, Agent, a forge
+  MCP tool that opens a pull request or pushes files, and a shell commit, pull
+  or merge request, or issue creation (read word by word: a search for the
+  text `git commit` is not held) until that skill is loaded (Skill tool, or a
+  whole Read of the catalog's own `SKILL.md`). Reading and searching are never
+  held. A subagent's brief names the skills it must load, and the subagent is
+  held by the same gate under its own id, resumed ones included; agent types
+  that only read are exempt. The project's own skill (`skillHints`,
+  `ticket.skill`) is required first. Requirements add up over the session and
+  are lifted only by loading. Only the owner moves the switch: `claude` started
+  with `RONCE_SKILL_GATE=off` or `shadow`, or `skillGate` in the project
+  policy; the gate refuses the session's own edits of that file and any command
+  naming the variable, and no marker lifts it. Default floor: score 2, measured
+  with the new `tools/skill-gate-rate.ts`: on 2 817 prompts typed over 30
+  days, 5.2 % would be gated (0.6 % of those under 2 000 characters), 21.4 %
+  at a floor of 1.
+  Observed cause: for a whole day the reminder was ignored, subagents never
+  loaded the skills, and the tests they wrote were rejected in review. Detail:
+  `docs/the-ronce-mod.md`, decision of 2026-12-04 in `docs/decisions.md`.
+
+### Fixed
+- **`ronce` mod**: the type contract now declares the `contextFired` state the
+  context signal writes, so `claude plugin validate` passes again.
+
+## [0.10.0] - 2026-11-19
+
+Minor, not patch: the `ronce` mod goes from 0.5 to 0.7 (session guards, then the
+project's ticket form) and the catalog gains an audit skill. Nothing a 0.9.x
+install relies on is removed.
+
+### Added
+- **`ronce` mod 0.6 - four guards on what a session costs.** A session that
+  grows past a context threshold (40, 60 and 75 % by default) is told once per
+  threshold to write its state down and continue from a fresh session; it is
+  never blocked, and `"contextSignal": null` turns it off. A `fix(...)` commit
+  with no ticket reference gets a warning (`fix-needs-ticket`). A third fix on
+  the same ticket or scope within 48 hours is counted (`fixRepeat`, in
+  `shadow` mode by default) and, once a project sets it to `enforce`, points to
+  `recurring-bug-root-cause` before a fourth patch is written. A
+  `sleep` used to wait gets a warning that names Monitor (`sleep-poll`). Cause:
+  across 166 sessions with tool calls, the longest ran 500 to 1135 turns and
+  reached 90 to 97 % of the context window, and one project's history held 512
+  fix commits with no ticket reference out of 625. The session report now shows
+  the share of turns above 40 and 60 % of the context, the share of the cost held
+  by the ten most expensive sessions, and the count of fix commits with no
+  ticket.
+- **`audit-store-review` skill**: Google Play review rules checked against the
+  build and its declarations.
+- **`ronce` mod 0.7.0 - the project's ticket form, enforced by the harness.** A
   new `ticket` key in `.claude/ronce.json` names the skill that writes the
   project's tickets, the headings their body must hold (a list is a choice) and
   optionally the labels, one of which is required. The new default rule

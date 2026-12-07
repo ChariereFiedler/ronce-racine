@@ -15,17 +15,26 @@ import type {
   RuleContext,
   SessionFacts,
   SkillCatalogSource,
+  SkillGateConfig,
   ToolEvent,
+  Verdict,
   WorktreeBudget,
 } from '../types'
 import { backgroundRuns, changedPaths, checksForPath, expandRun, findingOf, parseEnv, reachTarget, reportText, scopeKey } from '../src/checks/plan.ts'
 import { activeWorktrees, blockingMergeRequests, budgetDenial, isExempt } from '../src/features/budget.ts'
 import type { OpenMergeRequest, WorktreeState } from '../src/features/budget.ts'
+import { contextSignalText, crossedThreshold, rearmed } from '../src/features/context-signal.ts'
 import { envValue } from '../src/features/env-file.ts'
+import { commitSubject, countRepeats, fixRepeatText, parseFixSubject } from '../src/features/fix-repeat.ts'
 import { freshnessNote } from '../src/features/freshness.ts'
 import { memoText, ticketFrom } from '../src/features/memo.ts'
 import { catalogDir, catalogMatches, catalogText, mergeCatalogs, parseSkill } from '../src/features/skill-catalog.ts'
-import { hintFor, hintText, ticketHint } from '../src/features/skill-hints.ts'
+import {
+  bareName, catalogRequirements, childRequirements, effectiveGate, gateDenial, invokedSkills, isGateExempt, isProducingCall, latestRequired, loopOf,
+  MAIN_LOOP, mergeRequirements, pendingSkills, requiredSkillsText, SKILL_GATE_RULE, skillExcerpt, skillOfCommand, skillPath, skillReadWhole,
+  subagentBrief, touchesGateSwitch, unloadableSkill, withChild, withInvoked, withRequired,
+} from '../src/features/skill-gate.ts'
+import { hintFor, hintText, ticketHint, ticketSkillFor } from '../src/features/skill-hints.ts'
 import { linksToCreate } from '../src/features/worktree-env.ts'
 import { DEFAULT_RULES } from '../src/policy/defaults.ts'
 import { decide, evaluate } from '../src/policy/evaluate.ts'
@@ -54,7 +63,9 @@ const bandState = atom({ plugin: 'ronce', key: 'band' } as const, null)
 const checkScopeState = atom({ plugin: 'ronce', key: 'checkScope' } as const, null)
 const wakesState = atom({ plugin: 'ronce', key: 'wakes' } as const, 0)
 const catalogState = atom({ plugin: 'ronce', key: 'catalog' } as const, null)
+const contextFiredState = atom({ plugin: 'ronce', key: 'contextFired' } as const, [])
 const issuesSearchedState = atom({ plugin: 'ronce', key: 'issuesSearched' } as const, false)
+const skillGateState = atom({ plugin: 'ronce', key: 'skillGate' } as const, {})
 
 const HITS_STORE_KEY = 'hits'
 const BAND_REFRESH_MS = 60_000
@@ -363,7 +374,13 @@ async function readPolicy($: EngineInterface, cwd: string): Promise<LoadedPolicy
 async function loadSession($: EngineInterface): Promise<Session> {
   const cwd = await $.session.cwd()
   // The engine wants each variable named literally, so that what a module reads can be listed.
-  const env = { CLAUDE_AGENT: await $.env.get('CLAUDE_AGENT'), HOME: await $.env.get('HOME'), PATH: await $.env.get('PATH') }
+  // RONCE_SKILL_GATE is read from the environment claude started with: a command the session runs cannot change it.
+  const env = {
+    CLAUDE_AGENT: await $.env.get('CLAUDE_AGENT'),
+    HOME: await $.env.get('HOME'),
+    PATH: await $.env.get('PATH'),
+    RONCE_SKILL_GATE: await $.env.get('RONCE_SKILL_GATE'),
+  }
   const roots = await repoRoots($, cwd)
   const facts: SessionFacts = { cwd, env, isInteractive: (await $.session.surfaces()).length > 0, ...(roots ? { roots } : {}) }
   const policy = await readPolicy($, cwd)
@@ -381,7 +398,7 @@ async function readCatalogSource($: EngineInterface, source: SkillCatalogSource,
     (await $.fs.list(dir)).map(entry =>
       $.fs
         .read(`${dir}/${entry.name}/SKILL.md`)
-        .then(text => parseSkill(entry.name, text, source.namespace))
+        .then(text => parseSkill(entry.name, text, source.namespace, `${dir}/${entry.name}/SKILL.md`))
         .catch(() => null),
     ),
   )
@@ -430,10 +447,13 @@ async function agentBudgetDenial($: EngineInterface, policy: LoadedPolicy, facts
   return denial ? `ronce/${AGENT_BUDGET_RULE} : ${denial}` : null
 }
 
-/** The policy's own hint alone; otherwise its ticket skill, then the catalog skills whose triggers the prompt holds. */
-async function skillReminder($: EngineInterface, { policy, facts }: Session, prompt: string): Promise<string | null> {
+/**
+ * The policy's own hint alone; otherwise its ticket skill, then the catalog skills whose triggers the prompt holds.
+ * Skills the gate already injected (`required`) are not named twice.
+ */
+async function skillReminder($: EngineInterface, { policy, facts }: Session, prompt: string, required: readonly string[]): Promise<string | null> {
   const hint = hintFor(policy.features.skillHints, prompt)
-  if (hint) return hintText(hint)
+  if (hint) return required.includes(hint.skill) ? null : hintText(hint)
   const ticket = ticketHint(policy.features.ticket, prompt)
   const catalog = policy.features.skillCatalog
   const skills = catalog
@@ -443,9 +463,123 @@ async function skillReminder($: EngineInterface, { policy, facts }: Session, pro
         return []
       })
     : []
-  const names = catalog ? catalogMatches(skills, prompt, catalog.max) : []
+  const injected = required.map(bareName)
+  const names = (catalog ? catalogMatches(skills, prompt, catalog.max) : []).filter(name => !injected.includes(bareName(name)))
   const texts = [ticket, names.length > 0 ? catalogText(names) : null].filter((text): text is string => text !== null)
   return texts.length > 0 ? texts.join('\n') : null
+}
+
+/** The gate in force for the session: the policy's, unless the owner started claude with `RONCE_SKILL_GATE`. */
+const gateOf = ({ policy, facts }: Session): SkillGateConfig | null => effectiveGate(policy.features.skillGate, facts.env.RONCE_SKILL_GATE)
+
+/** The skill catalog the gate reads; empty when the policy reads none or it cannot be read. */
+async function gateCatalog($: EngineInterface, { policy, facts }: Session): Promise<CatalogSkill[]> {
+  const catalog = policy.features.skillCatalog
+  if (!catalog) return []
+  return ensureCatalog($, catalog.sources, facts).catch((error: unknown) => {
+    $.ui.log(`ronce : catalogue de skills illisible pour le garde (${String(error)})`, { to: 'debug' })
+    return []
+  })
+}
+
+/** What a prompt requires: the project's own skill first (its hint, else its ticket skill), then the catalog's. */
+function promptRequirements(policy: LoadedPolicy, gate: SkillGateConfig, catalog: readonly CatalogSkill[], prompt: string): string[] {
+  const hint = hintFor(policy.features.skillHints, prompt)
+  const ticketSkill = ticketSkillFor(policy.features.ticket, prompt)
+  const declared = hint ? [hint.skill] : ticketSkill ? [ticketSkill] : []
+  return mergeRequirements(declared, catalogRequirements(catalog, prompt, gate), gate.max)
+}
+
+/** Origins that carry no request of a person's: a plugin's own prompt, a background task's notice, an observer's report. */
+const ORIGINS_WITHOUT_REQUEST: ReadonlySet<string> = new Set(['plugin', 'task-notification', 'observer'])
+
+type SubmittedPrompt = { text: string; origin: { kind: string }; command?: { name: string }; isMeta?: true }
+
+/** What a prompt required of the main loop, and the text of those skills it has not loaded yet (null when none). */
+type Requirement = { required: string[]; text: string | null }
+const NO_REQUIREMENT: Requirement = { required: [], text: null }
+
+/** The text a prompt carries for the skills it requires and its loop has not loaded. */
+async function requiredText($: EngineInterface, gate: SkillGateConfig, catalog: readonly CatalogSkill[], toLoad: readonly string[]): Promise<string | null> {
+  if (toLoad.length === 0) return null
+  const entries: { name: string; excerpt: string | null }[] = []
+  for (const name of toLoad) {
+    const path = skillPath(name, catalog)
+    const text = path ? await $.fs.read(path).catch(() => null) : null
+    entries.push({ name, excerpt: text === null ? null : skillExcerpt(text, gate.excerptChars, path) })
+  }
+  return requiredSkillsText(entries, gate.mode)
+}
+
+/** Records what a prompt requires of the main loop. A slash command that runs a skill loads it. */
+async function requireSkills($: EngineInterface, session: Session, prompt: SubmittedPrompt): Promise<Requirement> {
+  const gate = gateOf(session)
+  if (!gate || prompt.isMeta || ORIGINS_WITHOUT_REQUEST.has(prompt.origin.kind)) return NO_REQUIREMENT
+  const catalog = await gateCatalog($, session)
+  if (prompt.command) {
+    const ran = skillOfCommand(prompt.command.name, catalog)
+    if (ran) await update($, skillGateState, state => withInvoked(state, MAIN_LOOP, ran))
+    return NO_REQUIREMENT
+  }
+  const required = promptRequirements(session.policy, gate, catalog, prompt.text)
+  const state = await update($, skillGateState, current => withRequired(current, MAIN_LOOP, required))
+  const loaded = invokedSkills(state, MAIN_LOOP).map(bareName)
+  return { required, text: await requiredText($, gate, catalog, required.filter(skill => !loaded.includes(bareName(skill)))) }
+}
+
+const SWITCH_DENIAL =
+  `ronce/${SKILL_GATE_RULE} : le réglage du garde des skills appartient au propriétaire. Ni .claude/ronce.json ni RONCE_SKILL_GATE ` +
+  "ne se modifient depuis la session : demander au propriétaire, qui édite le fichier lui-même ou relance claude avec RONCE_SKILL_GATE."
+const GATE_FAILURE_DENIAL =
+  `ronce/${SKILL_GATE_RULE} : le garde des skills n'a pas pu décider, l'appel est refusé par prudence (détail dans le journal de debug). ` +
+  'Le propriétaire peut relancer claude avec RONCE_SKILL_GATE=off.'
+
+/**
+ * The refusal of a call that produces (a write, a delegation, a commit, a pull request or an issue) while its loop
+ * has skills to load, or that would move the owner's switch; null when it may go. In shadow mode a pending skill is
+ * only counted. No marker lifts it.
+ */
+async function skillGateDenial($: EngineInterface, session: Session, call: RawCall, agentId: string | undefined): Promise<string | null> {
+  const gate = gateOf(session)
+  if (!gate) return null
+  if (touchesGateSwitch(call)) return gate.mode === 'enforce' ? SWITCH_DENIAL : null
+  if (!isProducingCall(call)) return null
+  if (call.tool === 'Agent' && isGateExempt(call.subagent_type, gate.exemptAgents)) return null
+  const pending = pendingSkills(await read($, skillGateState), loopOf(agentId))
+  if (pending.length === 0) return null
+  const message = gateDenial(pending)
+  const verdict: Verdict = { ruleId: SKILL_GATE_RULE, action: 'deny', mode: gate.mode, message, bypassed: false }
+  await update($, hitsState, stats => recordHits(stats, [verdict], sampleOf(call)))
+  return gate.mode === 'enforce' ? `ronce/${SKILL_GATE_RULE} : ${message}` : null
+}
+
+/** The gate's answer; when it fails, a call that produces is refused while the gate enforces, any other goes. */
+async function skillGateVerdict($: EngineInterface, session: Session, call: RawCall, agentId: string | undefined): Promise<string | null> {
+  try {
+    return await skillGateDenial($, session, call, agentId)
+  } catch (error) {
+    $.ui.log(`ronce : garde des skills en échec (${String(error)})`, { to: 'debug' })
+    return gateOf(session)?.mode === 'enforce' && isProducingCall(call) ? GATE_FAILURE_DENIAL : null
+  }
+}
+
+type LoadingCall = { tool: string; skill?: unknown; file_path?: unknown; offset?: unknown; limit?: unknown }
+
+/**
+ * The skill a call loaded into its loop: the Skill tool's when it ran, or the catalog's SKILL.md read whole. A Skill
+ * call that failed counts only for a required skill no source holds, named exactly.
+ */
+async function loadedSkill($: EngineInterface, session: Session, e: LoadingCall, ran: ToolCallResult, loopKey: string): Promise<string | null> {
+  const hasRun = ran.deny === undefined
+  const success = hasRun && ran.isError !== true
+  if (e.tool === 'Skill') {
+    if (!hasRun || typeof e.skill !== 'string' || e.skill.trim() === '') return null
+    if (success) return e.skill
+    const required = (await read($, skillGateState))[loopKey]?.required ?? []
+    return unloadableSkill(e.skill, required, await gateCatalog($, session))
+  }
+  if (e.tool !== 'Read' || !success || typeof e.file_path !== 'string') return null
+  return skillReadWhole({ file_path: e.file_path, offset: e.offset, limit: e.limit }, await gateCatalog($, session))
 }
 
 /**
@@ -472,6 +606,42 @@ async function withBodyFiles($: EngineInterface, call: RawCall, facts: SessionFa
 
 async function ruleContext($: EngineInterface, policy: LoadedPolicy): Promise<RuleContext> {
   return { ticket: policy.features.ticket, issuesSearched: await read($, issuesSearchedState) }
+}
+
+const FIX_HISTORY_LIMIT = 200
+
+/**
+ * The warning for a fix commit that repeats a ticket or a scope, or null. In shadow mode the hit is only counted;
+ * an unreadable history, a commit without a readable message or a message that is not a fix all mean no warning.
+ */
+async function fixRepeatWarning($: EngineInterface, policy: LoadedPolicy, facts: SessionFacts, call: RawCall): Promise<string | null> {
+  const config = policy.features.fixRepeat
+  const subject = config && call.command ? commitSubject(call.command) : null
+  const candidate = subject === null ? null : parseFixSubject(subject)
+  if (!config || !candidate) return null
+  const log = await gitOut($, facts.cwd, ['log', `--since=${config.windowHours} hours ago`, '--format=%s', '-n', String(FIX_HISTORY_LIMIT)])
+  if (log === null) return null
+  // The window is applied by git, so every line read is inside it.
+  const history = log.split('\n').filter(line => line !== '').map(line => ({ subject: line, ageHours: 0 }))
+  const text = fixRepeatText(countRepeats(history, candidate, config.windowHours), config.limit)
+  if (text === null) return null
+  const verdict: Verdict = { ruleId: 'fix-repeat', action: 'warn', mode: config.mode, message: text, bypassed: false }
+  await update($, hitsState, stats => recordHits(stats, [verdict], sampleOf(call)))
+  return config.mode === 'enforce' ? `ronce/fix-repeat : ${text}` : null
+}
+
+/** The line telling the model the context grew past a threshold, once per threshold; null when nothing is due or the usage is unknown. */
+async function contextSignalLine($: EngineInterface, policy: LoadedPolicy): Promise<string | null> {
+  const config = policy.features.contextSignal
+  if (!config) return null
+  const usage = await $.session.usage().catch(() => undefined)
+  const percent = usage?.context.percent
+  const fired = rearmed(percent, await read($, contextFiredState))
+  const threshold = crossedThreshold(percent, fired, config.thresholds)
+  // Crossing 60 at once also settles 40: it must not fire on the next prompt.
+  const settled = threshold === null ? fired : [...fired, ...config.thresholds.filter(t => t <= threshold && !fired.includes(t))]
+  await update($, contextFiredState, () => settled)
+  return threshold === null || percent === undefined ? null : contextSignalText(percent, threshold)
 }
 
 /** The session's policy and facts, loaded on first need (a reload of the module keeps them). */
@@ -577,6 +747,12 @@ export const register: Register = on => {
       return { deny: `ronce/${decision.deny.ruleId} : ${decision.deny.message}` }
     }
 
+    const skillsMissing = await skillGateVerdict($, { policy, facts }, call, e.agentId)
+    if (skillsMissing) {
+      await track({ success: false, denied: true, durationMs: 0 })
+      return { deny: skillsMissing }
+    }
+
     if (e.tool === 'Agent') {
       const overBudget = await agentBudgetDenial($, policy, facts, e.subagent_type).catch((error: unknown) => {
         // The budget is a brake, not a gate: when it cannot be read, the agent goes.
@@ -589,6 +765,8 @@ export const register: Register = on => {
       }
     }
 
+    // Read before the commit runs, so the history does not yet hold the fix being made.
+    const repeatWarning = e.tool === 'Bash' ? await fixRepeatWarning($, policy, facts, call).catch(() => null) : null
     const startedAt = await $.clock.now()
     const rewritten = decision.rewrite?.rewrite?.command
     const ran = e.tool === 'Bash' && rewritten !== undefined ? await next({ ...e, command: rewritten }) : await next(e)
@@ -600,9 +778,13 @@ export const register: Register = on => {
       : { ran }
     await track({ success, denied: ran.deny !== undefined, durationMs, shaping: shaped.shaping })
     if (success && e.tool === 'Bash' && isIssueSearch(e.command)) await update($, issuesSearchedState, () => true)
+    const loopKey = loopOf(e.agentId)
+    const loaded = await loadedSkill($, { policy, facts }, e as unknown as LoadingCall, ran, loopKey).catch(() => null)
+    if (loaded) await update($, skillGateState, state => withInvoked(state, loopKey, loaded))
     const isFileEdit = success && (e.tool === 'Edit' || e.tool === 'Write') && call.file_path !== undefined
     const checkFindings = isFileEdit ? await runEditChecks($, policy, facts, call.file_path!) : []
-    return withWarnings(shaped.ran, [...decision.warns.map(v => `ronce/${v.ruleId} : ${v.message}`), ...checkFindings])
+    const repeat = repeatWarning === null ? [] : [repeatWarning]
+    return withWarnings(shaped.ran, [...decision.warns.map(v => `ronce/${v.ruleId} : ${v.message}`), ...repeat, ...checkFindings])
   }).catch((_$, e, next) => {
     // A failure after the tool ran replays its result. Before it ran, a shell command is refused,
     // since the footguns live there; any other tool goes through, having no marker to lift a refusal.
@@ -624,9 +806,50 @@ export const register: Register = on => {
     await update($, lastIntentState, () => e.text)
     // A person spoke: the background checks may wake the session again.
     if (e.origin.kind !== 'plugin') await update($, wakesState, () => 0)
-    const reminder = await skillReminder($, await ensureSession($), e.text)
-    return reminder ? next({ ...e, context: [...(e.context ?? []), reminder] }) : next(e)
+    const session = await ensureSession($)
+    // The gate cannot cost the prompt its reminder: a failure here is logged, and the prompt goes with what it has.
+    const requirement = await requireSkills($, session, e).catch((error: unknown) => {
+      $.ui.log(`ronce : skills exigés non calculés (${String(error)})`, { to: 'debug' })
+      return NO_REQUIREMENT
+    })
+    const reminder = await skillReminder($, session, e.text, requirement.required)
+    // A signal that cannot be computed must not cost the prompt its skill reminder.
+    const signal = await contextSignalLine($, session.policy).catch(() => null)
+    const added = [reminder, requirement.text, signal].filter((line): line is string => line !== null)
+    return added.length > 0 ? next({ ...e, context: [...(e.context ?? []), ...added] }) : next(e)
   }).catch((_$, e, next) => next(e))
+
+  on('agent.spawn', async ($, e, next) => {
+    const session = await ensureSession($)
+    const gate = gateOf(session)
+    if (!gate || isGateExempt(e.subagentType, gate.exemptAgents)) return next(e)
+    const parent = loopOf(e.parentAgentId)
+    const catalog = await gateCatalog($, session)
+    const state = await read($, skillGateState)
+    // The parent's latest requirements, then what the brief itself calls for, each capped on its own. Only skills the
+    // catalog holds: a subagent without the Skill tool loads one by reading its SKILL.md, which needs a path.
+    const required = childRequirements(latestRequired(state, parent), promptRequirements(session.policy, gate, catalog, e.prompt)).filter(
+      name => skillPath(name, catalog) !== undefined,
+    )
+    if (e.resume) {
+      // A resumed brief cannot be rewritten; what it calls for is still held, and the refusal names it.
+      const resumed = e.resume.agentId
+      if (required.length > 0) await update($, skillGateState, current => withChild(current, resumed, required, []))
+      return next(e)
+    }
+    if (required.length === 0) return next(e)
+    // Taken now: a fork copies its parent's conversation as it stands when it starts.
+    const inherited = e.fork ? invokedSkills(state, parent) : []
+    const brief = subagentBrief(required.map(name => ({ name, path: skillPath(name, catalog) })))
+    const started = await next({ ...e, prompt: `${e.prompt}\n${brief}` })
+    const child = started.deny === undefined ? started.agentId : undefined
+    if (child) await update($, skillGateState, current => withChild(current, child, required, inherited))
+    return started
+  }).catch(($, e, next) => {
+    // A failure before the subagent started refuses it while the gate enforces: an unbriefed child would not be held.
+    if (next.called) return next(e)
+    return ensureSession($).then(session => (gateOf(session)?.mode === 'enforce' ? { deny: GATE_FAILURE_DENIAL } : next(e)))
+  })
 
   on('session.compact', async ($, e, next) => {
     const done = await next(e)

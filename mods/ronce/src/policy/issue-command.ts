@@ -349,6 +349,17 @@ export function bodyFiles(command: string): string[] {
   return issueCreations(command).flatMap(creation => creation.bodies.flatMap(source => (source.kind === 'file' ? [source.path] : [])))
 }
 
+/**
+ * The simple commands of a command line as shell words: quotes read, comments and heredoc bodies left out,
+ * wrappers (`env`, `sudo`, `timeout 20`) skipped, `sh -c '…'` opened. What a rule about the program run reads.
+ */
+export function commandWords(command: string): string[][] {
+  return simpleCommands(extractHeredocs(command).rest)
+}
+
+/** The forge subcommand words, its global `-R`/`--repo` flag left out. */
+export const forgeSubcommand = (args: readonly string[]): string[] => forgeArgs(args)
+
 /** A keyword search of the tracker's issues, the duplicate check a new issue calls for; a plain listing is not one. */
 export function isIssueSearch(command: string): boolean {
   return simpleCommands(extractHeredocs(command).rest).some(isSearch)
