@@ -256,6 +256,12 @@ jobs:
         run: claude plugin validate .claude-plugin/plugin.json --strict
       - name: Marketplace manifest
         run: claude plugin validate .claude-plugin/marketplace.json --strict
+      # The mod's own hooks run in the engine, not in vitest: `npm test` covers
+      # its pure modules (tests/ronce), this covers the wiring (mods/ronce/test).
+      - name: ronce mod (manifest, hooks module, state contract)
+        run: claude plugin validate mods/ronce
+      - name: ronce mod tests
+        run: claude plugin test mods/ronce
 
   codeql:
     name: CodeQL

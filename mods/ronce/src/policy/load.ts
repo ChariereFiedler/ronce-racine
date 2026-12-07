@@ -1,6 +1,6 @@
 import type {
   CheckSpec, ContextSignalConfig, Example, Features, FixRepeatConfig, LoadedPolicy, Mode, PolicyFile, Rule, RuleContext, SessionFacts,
-  ShapingConfig, TicketConfig, ToolName,
+  ShapingConfig, SkillGateConfig, TicketConfig, ToolName,
 } from '../../types'
 import { isValidThresholds, sortedThresholds } from '../features/context-signal.ts'
 import { BUILTIN_NAMES } from './builtins.ts'
@@ -148,6 +148,28 @@ function fixRepeatOf(file: PolicyFile, errors: string[]): FixRepeatConfig | null
   }
 }
 
+/** `null` turns the gate off; each invalid field keeps its default and is reported. */
+function skillGateOf(file: PolicyFile, errors: string[]): SkillGateConfig | null {
+  if (file.skillGate === null) return null
+  const defaults = DEFAULT_FEATURES.skillGate!
+  const given = file.skillGate ?? {}
+  const keep = <K extends keyof SkillGateConfig>(key: K, isValid: (value: SkillGateConfig[K]) => boolean): SkillGateConfig[K] => {
+    const value = given[key]
+    if (value === undefined) return defaults[key]
+    if (isValid(value as SkillGateConfig[K])) return value as SkillGateConfig[K]
+    errors.push(`politique : skillGate.${key} invalide, valeur par défaut retenue`)
+    return defaults[key]
+  }
+  const isPositiveInteger = (value: number): boolean => Number.isInteger(value) && value > 0
+  return {
+    mode: keep('mode', v => MODES.includes(v)),
+    minScore: keep('minScore', isPositiveInteger),
+    max: keep('max', isPositiveInteger),
+    excerptChars: keep('excerptChars', v => Number.isInteger(v) && v >= 0),
+    exemptAgents: keep('exemptAgents', v => Array.isArray(v) && v.every(isText)),
+  }
+}
+
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
 const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.length > 0 && value.every(isText)
 
@@ -183,6 +205,7 @@ function featuresOf(file: PolicyFile): { features: Features; errors: string[] } 
   }
   const contextSignal = contextSignalOf(file, errors)
   const fixRepeat = fixRepeatOf(file, errors)
+  const skillGate = skillGateOf(file, errors)
   const validChecks = (kind: 'onEdit' | 'background'): CheckSpec[] =>
     (file.checks?.[kind] ?? DEFAULT_FEATURES.checks[kind]).filter(check => {
       const patterns = [
@@ -205,6 +228,7 @@ function featuresOf(file: PolicyFile): { features: Features; errors: string[] } 
       fixRepeat,
       skillHints: hints,
       skillCatalog: file.skillCatalog === null ? null : { ...DEFAULT_FEATURES.skillCatalog!, ...file.skillCatalog },
+      skillGate,
       band: file.band ?? DEFAULT_FEATURES.band,
       checks: {
         onEdit: validChecks('onEdit'),

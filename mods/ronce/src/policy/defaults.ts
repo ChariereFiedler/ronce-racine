@@ -62,6 +62,14 @@ export const DEFAULT_FEATURES: Features = {
     sources: [{ dir: '.claude/skills' }, { dir: '{pluginRoot}/../../skills', namespace: 'ronce-racine' }],
     max: 3,
   },
+  skillGate: {
+    mode: 'enforce',
+    minScore: 2,
+    max: 2,
+    excerptChars: 3000,
+    // Agent types that only read: briefing them would cost their context and protect nothing.
+    exemptAgents: ['Explore', 'Plan', 'claude-code-guide', 'statusline-setup', 'web-fetch'],
+  },
   band: true,
   checks: {
     onEdit: [...DEFAULT_EDIT_CHECKS],

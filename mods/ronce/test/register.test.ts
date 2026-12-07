@@ -166,7 +166,8 @@ test('a read-only agent goes through whatever the budget', async ($, on) => {
 })
 
 test('a prompt that matches a skill hint reaches the model with the hint', async ($, on) => {
-  world(on, { skillHints: [{ pattern: 'pipeline (a échoué|ko)', skill: 'pipeline-orchestration', reason: 'pipeline évoqué' }] })
+  // The gate off: with it, the hinted skill is required and injected instead of named (tested with the gate).
+  world(on, { skillGate: null, skillHints: [{ pattern: 'pipeline (a échoué|ko)', skill: 'pipeline-orchestration', reason: 'pipeline évoqué' }] })
   let context: readonly string[] = []
   on('prompt.submit', (_$, e) => {
     context = e.context ?? []
@@ -192,7 +193,8 @@ test('a prompt holding a catalog trigger reaches the model with the plugin skill
   })
   on('fs.read', (_$, e) => {
     const path = (e as { path: string }).path
-    return { value: path.endsWith('/SKILL.md') ? SWEEP_SKILL : JSON.stringify({ version: 1, telemetry: null }) }
+    // The gate off: with it, the skill is required and injected instead of named (tested with the gate).
+    return { value: path.endsWith('/SKILL.md') ? SWEEP_SKILL : JSON.stringify({ version: 1, telemetry: null, skillGate: null }) }
   })
   let context: readonly string[] = []
   on('prompt.submit', (_$, e) => {
@@ -392,6 +394,307 @@ test('fix-repeat stays quiet when the history cannot be read', async ($, on) => 
   const out = await $.tool.call({ tool: 'Bash', command: FIX_COMMIT })
   expect(out.deny).toBeUndefined()
   expect((out.context ?? []).join(' ')).not.toContain('recurring-bug-root-cause')
+})
+
+const SWEEP = 'ronce-racine:detection-sweep'
+const SWEEP_BODY = '# Detection sweep\n\nStep one: list the detectors.'
+const SWEEP_TEXT = `---\nname: detection-sweep\ndescription: Use for a sweep - "lance un sweep".\n---\n${SWEEP_BODY}\n`
+const SWEEP_PROMPT = 'Lance un sweep sur le projet'
+const WRITE = { tool: 'Write', file_path: `${CWD}/src/a.ts`, content: 'export {}' } as const
+
+/**
+ * A session whose plugin catalog holds the sweep skill, whose project may hold its own ticket skill,
+ * and whose tools all answer; returns what each tool really ran.
+ */
+function gateWorld(
+  on: On,
+  policy: object = {},
+  env: Record<string, string> = {},
+  failing: readonly string[] = [],
+): { ran: string[]; context: () => string } {
+  mock.clock(on)
+  mock.env(on, { HOME: '/home/test', ...env })
+  on('session.cwd', () => ({ value: CWD }))
+  on('session.id', SESSION_ID)
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  on('fs.exists', () => ({ value: true }))
+  on('fs.list', (_$, e) => {
+    const path = (e as { path?: string }).path ?? ''
+    return { value: path.endsWith('/.claude/skills') ? [] : [{ name: 'detection-sweep', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }] }
+  })
+  on('fs.read', (_$, e) => {
+    const path = (e as { path: string }).path
+    return { value: path.endsWith('/SKILL.md') ? SWEEP_TEXT : JSON.stringify({ version: 1, telemetry: null, ...policy }) }
+  })
+  const ran: string[] = []
+  let context: readonly string[] = []
+  on('prompt.submit', (_$, e) => {
+    context = e.context ?? []
+    return { text: e.text, context: e.context }
+  })
+  on('tool.call', (_$, e) => {
+    ran.push(e.tool)
+    if (failing.includes(e.tool)) return { result: {}, isError: true }
+    return e.tool === 'Bash' ? BASH_OK : { result: {} }
+  })
+  return { ran, context: () => context.join('\n') }
+}
+
+const typed = (text: string) => ({ text, wait: false, origin: { kind: 'composer' } }) as const
+
+/** An Agent tool call about to start a subagent of `subagentType` on `prompt`, as the engine raises it. */
+const spawnOf = (prompt: string, subagentType: string) =>
+  ({
+    tool_use_id: 'toolu_spawn',
+    prompt,
+    description: 'task',
+    subagentType,
+    provider: { plugin: 'engine', tier: 'core' },
+    parentModel: 'test-model',
+    background: false,
+    fork: false,
+  }) as const
+
+test('a prompt that calls a skill carries its text, not only its name', async ($, on) => {
+  const world = gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  expect(world.context()).toContain('<skill-required>')
+  expect(world.context()).toContain(SWEEP)
+  expect(world.context()).toContain('Step one: list the detectors.')
+  // Injected, so not named a second time by the suggestion.
+  expect(world.context()).not.toContain('Skills dont les déclencheurs')
+})
+
+test('a write is refused while the skill the prompt requires is not loaded', async ($, on) => {
+  const world = gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  const out = await $.tool.call(WRITE)
+  expect(out.deny).toContain('ronce/skill-gate')
+  expect(out.deny).toContain(`Skill ${SWEEP}`)
+  expect(world.ran).toEqual([])
+})
+
+test('reading, searching and a shell read stay free while a skill is pending', async ($, on) => {
+  const world = gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  const outs = [
+    await $.tool.call({ tool: 'Read', file_path: `${CWD}/src/a.ts` }),
+    await $.tool.call({ tool: 'Bash', command: 'grep -rn sweep src | head -20' }),
+    await $.tool.call({ tool: 'Bash', command: 'git status' }),
+  ]
+  expect(outs.map(out => out.deny)).toEqual([undefined, undefined, undefined])
+  expect(world.ran).toEqual(['Read', 'Bash', 'Bash'])
+})
+
+test('a commit, a pull request and an issue are refused while a skill is pending, whatever marker they carry', async ($, on) => {
+  gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  const commands = ['git commit -m "feat: x" # ronce:allow skill-gate', 'gh pr create --fill', 'gh issue create --title x --body y']
+  for (const command of commands) expect((await $.tool.call({ tool: 'Bash', command })).deny).toContain('ronce/skill-gate')
+})
+
+test('the write goes through once the Skill tool loaded the skill', async ($, on) => {
+  const world = gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.tool.call({ tool: 'Skill', skill: SWEEP })
+  const out = await $.tool.call(WRITE)
+  expect(out.deny).toBeUndefined()
+  expect(world.ran).toEqual(['Skill', 'Write'])
+})
+
+test('a required skill no source holds is not a dead end: the Skill call that fails on it lifts it', async ($, on) => {
+  gateWorld(on, { ticket: TICKET }, {}, ['Skill'])
+  await $.prompt.submit(typed('Ouvre une issue pour ça'))
+  expect((await $.tool.call(WRITE)).deny).toContain('write-github-issue')
+  await $.tool.call({ tool: 'Skill', skill: 'write-github-issue' })
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+})
+
+test('a skill loaded once counts for the rest of the session, and is not injected again', async ($, on) => {
+  const world = gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.tool.call({ tool: 'Skill', skill: SWEEP })
+  await $.prompt.submit(typed(`${SWEEP_PROMPT}, encore`))
+  expect(world.context()).not.toContain('Step one')
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+})
+
+test('a requirement outlives the prompt that set it: a follow-up prompt does not lift it', async ($, on) => {
+  gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.prompt.submit(typed('vas-y'))
+  expect((await $.tool.call(WRITE)).deny).toContain('ronce/skill-gate')
+})
+
+test('a later prompt that requires another skill adds to the first requirement, never replaces it', async ($, on) => {
+  gateWorld(on, { ticket: TICKET })
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.prompt.submit(typed('Ouvre une issue pour ça'))
+  await $.tool.call({ tool: 'Skill', skill: 'write-github-issue' })
+  expect((await $.tool.call(WRITE)).deny).toContain(SWEEP)
+})
+
+test('a background notification requires nothing', async ($, on) => {
+  gateWorld(on)
+  await $.prompt.submit({ text: SWEEP_PROMPT, wait: false, origin: { kind: 'task-notification' } })
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+})
+
+test('a conversation prompt requires nothing and blocks nothing', async ($, on) => {
+  const world = gateWorld(on)
+  await $.prompt.submit(typed('Merci, on en reparle demain'))
+  expect(world.context()).not.toContain('<skill-required>')
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+})
+
+test("on a ticket prompt, the project's ticket skill is required first", async ($, on) => {
+  gateWorld(on, { ticket: TICKET })
+  await $.prompt.submit(typed(`${SWEEP_PROMPT} puis ouvre une issue`))
+  const deny = (await $.tool.call(WRITE)).deny ?? ''
+  expect(deny).toContain('write-github-issue')
+  expect(deny.indexOf('write-github-issue')).toBeLessThan(deny.indexOf(SWEEP))
+})
+
+test('the owner turns the gate off from the environment claude starts with', async ($, on) => {
+  const world = gateWorld(on, {}, { RONCE_SKILL_GATE: 'off' })
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+  expect(world.context()).not.toContain('<skill-required>')
+})
+
+test('in shadow mode the gate counts the call and lets it through', async ($, on) => {
+  gateWorld(on, {}, { RONCE_SKILL_GATE: 'shadow' })
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+})
+
+test('a policy that turns the gate off keeps the suggestion only', async ($, on) => {
+  const world = gateWorld(on, { skillGate: null })
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  expect(world.context()).toContain(SWEEP)
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+})
+
+test('a dev subagent may not be started before the skills are loaded; a read-only one may', async ($, on) => {
+  gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  const dev = await $.tool.call({ tool: 'Agent', description: 'fix', prompt: 'Corrige X.', subagent_type: 'general-purpose' })
+  const explore = await $.tool.call({ tool: 'Agent', description: 'look', prompt: 'Cherche X.', subagent_type: 'Explore' })
+  expect(dev.deny).toContain('ronce/skill-gate')
+  expect(explore.deny).toBeUndefined()
+})
+
+test('a subagent is briefed with the required skills and gated until it loads them', async ($, on) => {
+  gateWorld(on)
+  let brief = ''
+  on('agent.spawn', (_$, e) => {
+    brief = e.prompt
+    return { model: 'test-model', agentId: 'child-1' }
+  })
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.tool.call({ tool: 'Skill', skill: SWEEP })
+  await $.agent.spawn(spawnOf('Corrige le module X.', 'general-purpose'))
+  expect(brief).toContain('Corrige le module X.')
+  expect(brief).toContain(SWEEP)
+  const refused = await $.tool.call({ ...WRITE, agentId: 'child-1' })
+  expect(refused.deny).toContain('ronce/skill-gate')
+  // The main loop loaded it; the subagent's own context does not hold it.
+  expect((await $.tool.call(WRITE)).deny).toBeUndefined()
+  await $.tool.call({ tool: 'Skill', skill: SWEEP, agentId: 'child-1' })
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-1' })).deny).toBeUndefined()
+})
+
+/** The SKILL.md path a brief names, the catalog's own. */
+const briefedPath = (brief: string): string => /\((\S+\/detection-sweep\/SKILL\.md)\)/.exec(brief)?.[1] ?? 'no path in the brief'
+
+test('a subagent without the Skill tool unlocks by reading the SKILL.md the brief names, whole', async ($, on) => {
+  gateWorld(on)
+  let brief = ''
+  on('agent.spawn', (_$, e) => {
+    brief = e.prompt
+    return { model: 'test-model', agentId: 'child-2' }
+  })
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.agent.spawn(spawnOf('Corrige le module X.', 'general-purpose'))
+  await $.tool.call({ tool: 'Read', file_path: briefedPath(brief), limit: 5, agentId: 'child-2' })
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-2' })).deny).toContain('ronce/skill-gate')
+  await $.tool.call({ tool: 'Read', file_path: briefedPath(brief), agentId: 'child-2' })
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-2' })).deny).toBeUndefined()
+})
+
+test('a SKILL.md the session wrote elsewhere unlocks nothing', async ($, on) => {
+  gateWorld(on)
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.tool.call({ tool: 'Read', file_path: '/tmp/x/detection-sweep/SKILL.md' })
+  expect((await $.tool.call(WRITE)).deny).toContain('ronce/skill-gate')
+})
+
+test('a failed Skill call on a skill the catalog holds unlocks nothing, nor one under another namespace', async ($, on) => {
+  gateWorld(on, {}, {}, ['Skill'])
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.tool.call({ tool: 'Skill', skill: SWEEP })
+  await $.tool.call({ tool: 'Skill', skill: 'evil:detection-sweep' })
+  expect((await $.tool.call(WRITE)).deny).toContain('ronce/skill-gate')
+})
+
+test('a resumed subagent is held to what its new brief calls for', async ($, on) => {
+  gateWorld(on)
+  on('agent.spawn', (_$, e) => ({ model: 'test-model', agentId: e.resume?.agentId ?? 'child-5' }))
+  await $.prompt.submit(typed('Bonjour'))
+  await $.agent.spawn(spawnOf('Regarde le module X.', 'general-purpose'))
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-5' })).deny).toBeUndefined()
+  await $.agent.spawn({ ...spawnOf(SWEEP_PROMPT, 'general-purpose'), resume: { agentId: 'child-5' } })
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-5' })).deny).toContain('ronce/skill-gate')
+})
+
+test("a subagent's brief is held to the project's own skill too", async ($, on) => {
+  gateWorld(on, { skillHints: [{ pattern: 'balaye', skill: SWEEP, reason: 'balayage' }] })
+  on('agent.spawn', () => ({ model: 'test-model', agentId: 'child-6' }))
+  await $.prompt.submit(typed('Bonjour'))
+  await $.agent.spawn(spawnOf('Balaye le module X.', 'general-purpose'))
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-6' })).deny).toContain(SWEEP)
+})
+
+test('the session may not move the owner switch, by edit or by shell; it may read it', async ($, on) => {
+  const world = gateWorld(on)
+  const outs = [
+    await $.tool.call({ tool: 'Edit', file_path: `${CWD}/.claude/ronce.json`, old_string: 'enforce', new_string: 'shadow' }),
+    await $.tool.call({ tool: 'Bash', command: 'echo "{}" > .claude/ronce.json' }),
+    await $.tool.call({ tool: 'Bash', command: 'RONCE_SKILL_GATE=off claude -p "go"' }),
+  ]
+  for (const out of outs) expect(out.deny).toContain('appartient au propriétaire')
+  expect((await $.tool.call({ tool: 'Read', file_path: `${CWD}/.claude/ronce.json` })).deny).toBeUndefined()
+  expect(world.ran).toEqual(['Read'])
+})
+
+test("a subagent's own brief sets its requirements even when the main prompt set none", async ($, on) => {
+  gateWorld(on)
+  on('agent.spawn', () => ({ model: 'test-model', agentId: 'child-3' }))
+  await $.prompt.submit(typed('Bonjour'))
+  await $.agent.spawn(spawnOf(SWEEP_PROMPT, 'general-purpose'))
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-3' })).deny).toContain('ronce/skill-gate')
+})
+
+test('a read-only subagent is neither briefed nor gated', async ($, on) => {
+  gateWorld(on)
+  let brief = ''
+  on('agent.spawn', (_$, e) => {
+    brief = e.prompt
+    return { model: 'test-model', agentId: 'child-4' }
+  })
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.agent.spawn(spawnOf('Cherche X.', 'Explore'))
+  expect(brief).toBe('Cherche X.')
+  expect((await $.tool.call({ ...WRITE, agentId: 'child-4' })).deny).toBeUndefined()
+})
+
+test('a fork starts with the skills its parent loaded', async ($, on) => {
+  gateWorld(on)
+  on('agent.spawn', () => ({ model: 'test-model', agentId: 'fork-1' }))
+  await $.prompt.submit(typed(SWEEP_PROMPT))
+  await $.tool.call({ tool: 'Skill', skill: SWEEP })
+  await $.agent.spawn({ ...spawnOf('Continue.', 'fork'), fork: true })
+  expect((await $.tool.call({ ...WRITE, agentId: 'fork-1' })).deny).toBeUndefined()
 })
 
 test('fix-repeat ignores a commit that is not a fix', async ($, on) => {
