@@ -16,7 +16,7 @@ defect.
 | `minimal-code.md` | code (rs/ts/tsx/vue/py/go) | speculative code, and its opposite: unreadable one-liners written to save a line |
 | `error-handling-discipline.md` | code (ts/js/vue/py/go/rs/php/java) | swallowed errors, and a `panic`/`unwrap` on a fallible path |
 | `doc-code-parity.md` | `README.md`, `docs/**` | a documented command that no longer matches the code, which the reader trusts anyway |
-| `no-frenchified-jargon.md` | always | French replies that translate technical terms (stub, flag, deploy) into unrecognisable French |
+| `no-frenchified-jargon.md` | always (opt-in: `--all` or `--pick`) | French replies that translate technical terms (stub, flag, deploy) into unrecognisable French |
 | `clean-architecture-deps.md` | code (ts/py/go/rs/php/java) | business logic leaking into handlers, dependencies pointing away from the domain |
 | `no-raw-sql-interpolation.md` | code (ts/js/py/go/rs/php/java) | a query built by string concatenation, which is an injection |
 | `sql-migrations-discipline.md` | `**/migrations/**` | a migration edited after it shipped, or one that cannot be replayed |

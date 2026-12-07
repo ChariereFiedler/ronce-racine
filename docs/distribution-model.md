@@ -123,6 +123,15 @@ into a gate.
 The plugin distributes the skills and the agents, subscribed rather than copied:
 they update when the plugin updates, and nothing lands in the repository.
 
+Claude Code cannot disable one skill of an installed plugin, so the marketplace
+also serves one partial plugin per skill category (`ronce-racine-audit`,
+`-bug`, `-feature`, `-frontend`, `-process`, `-test`). Each is an entry whose
+source is the repository root and which lists its skills, and loads only those.
+Agents cannot be narrowed the same way: every partial plugin carries both. The
+entries are generated from each skill's `metadata.category` by
+`npm run marketplace`, and `tests/marketplace.test.ts` fails when the committed
+file is stale.
+
 Deliberately absent from the plugin: the rules, the hooks and the drift control.
 Rules are always-on context and hooks execute code on your machine. Both are
 things a team should see in a reviewed diff rather than inherit from a

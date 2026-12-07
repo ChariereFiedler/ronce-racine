@@ -13,6 +13,28 @@ checks this file against the tags, the GitHub Releases and npm.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-07
+
+Minor, not patch: the marketplace gains six plugins. One rule stops being
+pre-selected; a repository that already has it keeps the file.
+
+### Added
+- **One plugin per skill category.** The `ronce-racine` plugin served all 37
+  skills, and Claude Code cannot disable one skill of an installed plugin. The
+  marketplace now also serves `ronce-racine-audit`, `-bug`, `-feature`,
+  `-frontend`, `-process` and `-test`, each loading only its category's skills
+  (plus the two agents, which a marketplace entry cannot narrow). The entries
+  are generated from each skill's `metadata.category` (`npm run marketplace`);
+  a test fails when the committed marketplace is stale.
+
+### Changed
+- **`no-frenchified-jargon` is opt-in.** It only concerns French replies, yet
+  it was pre-selected for every repository, so `install --yes` put it in every
+  adopter's context. It is now offered with `--all` or
+  `--pick rule:no-frenchified-jargon.md`. On a repository that has it, a
+  re-run of `install --yes` leaves the file in place but stops tracking it in
+  the lockfile; re-run with `--all` to keep it managed.
+
 ## [0.12.0] - 2026-12-07
 
 Minor, not patch: six skills and the `code-reviewer` agent gain a step. Nothing

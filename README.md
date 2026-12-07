@@ -265,7 +265,7 @@ flowchart LR
 | Data | `sql-migrations-discipline` | a migration edited after it shipped, or one that cannot be replayed |
 | Interfaces | `subscription-cleanup`, `ui-states-complete` | listeners and timers with no teardown, a screen that shows nothing while loading or failing |
 | Proof and memory | `test-discipline`, `doc-code-parity`, `detection-gap-protocol`, `commits` | tests never seen failing, a documented command that no longer matches the code, a P0 treated as a mere bug, a history nobody can scan |
-| Replies | `no-frenchified-jargon` | a technical term translated into a French word nobody can grep (a stub renamed in French) |
+| Replies (opt-in) | `no-frenchified-jargon` | a technical term translated into a French word nobody can grep (a stub renamed in French); installed only with `--all` or `--pick rule:no-frenchified-jargon.md` |
 
 Each rule's scope and its reason are in
 [`docs/rules-hooks-agents.md`](docs/rules-hooks-agents.md). They reach a project
@@ -404,6 +404,16 @@ claude plugin marketplace add ChariereFiedler/ronce-racine
 claude plugin install ronce-racine@ronce-racine   # skills and agents
 claude plugin install ronce@ronce-racine          # the mod
 npx ronce-racine install . --rules-only           # the rules and the lockfile, in this repository
+```
+
+`ronce-racine` serves all 37 skills. To take only part of them, install one
+plugin per category instead - `ronce-racine-audit`, `-bug`, `-feature`,
+`-frontend`, `-process`, `-test` - each serving that category's skills and the
+two agents:
+
+```bash
+claude plugin install ronce-racine-bug@ronce-racine
+claude plugin install ronce-racine-frontend@ronce-racine
 ```
 
 Restart `claude`: a mod is loaded when the process starts. Without a

@@ -17,7 +17,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS = join(ROOT, "skills");
 const RULES = join(ROOT, "rules");
 
-const CATEGORIES = ["audit", "feature", "bug", "frontend", "test", "process"];
+export const CATEGORIES = ["audit", "feature", "bug", "frontend", "test", "process"];
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FIRST_PERSON = /\b(I |I'|you can|you should|we )\b/i;
@@ -31,7 +31,7 @@ interface Frontmatter {
 }
 
 /** Minimal parser: top-level `key: value` + a single nested level under `metadata:`. */
-function parseFrontmatter(rawInput: string): { fm: Frontmatter; body: string } {
+export function parseFrontmatter(rawInput: string): { fm: Frontmatter; body: string } {
   // Normalize first: with core.autocrlf=true a Windows checkout materializes
   // these files as CRLF, and every LF-anchored delimiter below silently
   // degrades to "no frontmatter" - the lint then passes by seeing nothing.

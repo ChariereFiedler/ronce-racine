@@ -40,7 +40,7 @@ export const CATALOG: Item[] = [
   { kind: "rule", name: "sql-migrations-discipline.md", when: ["migrations"], reason: "migrations detected" },
   { kind: "rule", name: "detection-gap-protocol.md", when: ["code"], reason: "P0 found by user = detection failure", optional: true },
   { kind: "rule", name: "doc-code-parity.md", when: ["code"], reason: "docs must match the code they describe" },
-  { kind: "rule", name: "no-frenchified-jargon.md", when: "always", reason: "French replies keep technical terms in English" },
+  { kind: "rule", name: "no-frenchified-jargon.md", when: "always", reason: "French replies keep technical terms in English", optional: true },
   // skills (process / cross-cutting)
   { kind: "skill", name: "recording-decisions", when: "always", reason: "record non-obvious choices" },
   { kind: "skill", name: "domain-glossary", when: ["code"], reason: "one name per concept, written down" },

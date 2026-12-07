@@ -60,7 +60,8 @@ The `install.ts` installer merges the hook wirings for the selected hooks into `
 2. The skill must be generic, follow the standard sections, and have a `name` + `description` frontmatter ("Use when …", third person, **describes WHEN not HOW**) + `version` (semver) + `metadata.last-reviewed` + `category`.
 3. Body < 500 lines; beyond that → progressive disclosure (`reference/*.md`). Runnable detection → `scripts/*.ts` (never `.sh`). Output template → `templates/`.
 4. Bump `version` + `last-reviewed`, add a line to the `## Changelog`.
-5. `npm test` green, then update `docs/catalog.md` (the README has no per-skill table).
+5. A new skill, or a changed `category`: `npm run marketplace` regenerates the per-category plugins (`tests/marketplace.test.ts` fails until then).
+6. `npm test` green, then update `docs/catalog.md` (the README has no per-skill table).
 
 ## Modifying / adding a rule
 

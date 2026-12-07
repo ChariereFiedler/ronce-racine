@@ -1,8 +1,8 @@
 {
   "source": {
     "package": "ronce-racine",
-    "version": "0.12.0",
-    "contentHash": "sha256-36345c85b691008d0c3a0e35db6cc079401f602d70d3795aa50ca46d8ef57e24"
+    "version": "0.13.0",
+    "contentHash": "sha256-18477183d0ccadae20d57cc3940deb6fe5200a54400fdf034513bf1577229f82"
   },
   "installed": [
     "agent:code-reviewer.md",
@@ -17,7 +17,6 @@
     "rule:doc-code-parity.md",
     "rule:error-handling-discipline.md",
     "rule:minimal-code.md",
-    "rule:no-frenchified-jargon.md",
     "rule:no-raw-sql-interpolation.md",
     "rule:pre-commit-secret-detection.md",
     "rule:secure-logging.md",

@@ -110,6 +110,19 @@ test("a fresh lockfile records package, version and content hash", () => {
   assert(/^sha256-[0-9a-f]{64}$/.test(src.contentHash), "content hash recorded");
 });
 
+test("the rule for French replies is offered, never pre-selected", () => {
+  // It only concerns a French-speaking owner: as an always-on default it sat in
+  // every adopter's context, and `install --yes` gave the adopter no chance to
+  // notice it could be dropped.
+  const RULE = "rule:no-frenchified-jargon.md";
+  const defaults = freshRepo("lang-defaults");
+  cli(["install.ts", "install", defaults, "--yes"]);
+  absent(readLock(defaults).installed.join("\n"), RULE, "--yes must not install the French-replies rule");
+  const everything = freshRepo("lang-all");
+  cli(["install.ts", "install", everything, "--all"]);
+  contains(readLock(everything).installed.join("\n"), RULE, "--all must still offer it");
+});
+
 test("check reports staleness when the recorded hash no longer matches", () => {
   const repo = freshRepo("lock-stale");
   cli(["install.ts", "install", repo, "--yes"]);

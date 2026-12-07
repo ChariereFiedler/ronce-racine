@@ -11,14 +11,134 @@
       "source": "./",
       "description": "Skills and agents for everyday engineering work, each evaluated against a real agent run before it ships.",
       "category": "engineering",
-      "keywords": ["skills", "code-review", "testing", "frontend", "audit"]
+      "keywords": [
+        "skills",
+        "code-review",
+        "testing",
+        "frontend",
+        "audit"
+      ]
+    },
+    {
+      "name": "ronce-racine-audit",
+      "source": "./",
+      "description": "Only the audit skills of Ronce Racine, plus its agents: audit-architecture, audit-ci-cd, audit-compliance, audit-industrialisation, audit-observability, audit-performance-frontend, audit-quality, audit-report, audit-security, audit-store-review, audit-testing, detection-sweep, performance-profiling.",
+      "category": "engineering",
+      "keywords": [
+        "skills",
+        "audit"
+      ],
+      "skills": [
+        "./skills/audit-architecture",
+        "./skills/audit-ci-cd",
+        "./skills/audit-compliance",
+        "./skills/audit-industrialisation",
+        "./skills/audit-observability",
+        "./skills/audit-performance-frontend",
+        "./skills/audit-quality",
+        "./skills/audit-report",
+        "./skills/audit-security",
+        "./skills/audit-store-review",
+        "./skills/audit-testing",
+        "./skills/detection-sweep",
+        "./skills/performance-profiling"
+      ]
+    },
+    {
+      "name": "ronce-racine-bug",
+      "source": "./",
+      "description": "Only the bug skills of Ronce Racine, plus its agents: bug-ticket-root-cause, bug-triage-structured, recurring-bug-root-cause.",
+      "category": "engineering",
+      "keywords": [
+        "skills",
+        "bug"
+      ],
+      "skills": [
+        "./skills/bug-ticket-root-cause",
+        "./skills/bug-triage-structured",
+        "./skills/recurring-bug-root-cause"
+      ]
+    },
+    {
+      "name": "ronce-racine-feature",
+      "source": "./",
+      "description": "Only the feature skills of Ronce Racine, plus its agents: adversarial-feature-challenge, api-contract-versioning, ddd-backend-implementation, domain-modeling-design, validating-features-end-to-end.",
+      "category": "engineering",
+      "keywords": [
+        "skills",
+        "feature"
+      ],
+      "skills": [
+        "./skills/adversarial-feature-challenge",
+        "./skills/api-contract-versioning",
+        "./skills/ddd-backend-implementation",
+        "./skills/domain-modeling-design",
+        "./skills/validating-features-end-to-end"
+      ]
+    },
+    {
+      "name": "ronce-racine-frontend",
+      "source": "./",
+      "description": "Only the frontend skills of Ronce Racine, plus its agents: design-system-component-lifecycle, frontend-fullstack-implementation, frontend-spec-call-site-audit, refactoring-shared-component-api, visual-regression-check.",
+      "category": "engineering",
+      "keywords": [
+        "skills",
+        "frontend"
+      ],
+      "skills": [
+        "./skills/design-system-component-lifecycle",
+        "./skills/frontend-fullstack-implementation",
+        "./skills/frontend-spec-call-site-audit",
+        "./skills/refactoring-shared-component-api",
+        "./skills/visual-regression-check"
+      ]
+    },
+    {
+      "name": "ronce-racine-process",
+      "source": "./",
+      "description": "Only the process skills of Ronce Racine, plus its agents: ci-pipeline-orchestration, commit-readiness-review, daily-workflow-optimization, database-schema-evolution, domain-glossary, merge-request-review, production-incident-diagnostic, qa-session-intake, recording-decisions.",
+      "category": "engineering",
+      "keywords": [
+        "skills",
+        "process"
+      ],
+      "skills": [
+        "./skills/ci-pipeline-orchestration",
+        "./skills/commit-readiness-review",
+        "./skills/daily-workflow-optimization",
+        "./skills/database-schema-evolution",
+        "./skills/domain-glossary",
+        "./skills/merge-request-review",
+        "./skills/production-incident-diagnostic",
+        "./skills/qa-session-intake",
+        "./skills/recording-decisions"
+      ]
+    },
+    {
+      "name": "ronce-racine-test",
+      "source": "./",
+      "description": "Only the test skills of Ronce Racine, plus its agents: comprehensive-test-strategy, writing-robust-tests.",
+      "category": "engineering",
+      "keywords": [
+        "skills",
+        "test"
+      ],
+      "skills": [
+        "./skills/comprehensive-test-strategy",
+        "./skills/writing-robust-tests"
+      ]
     },
     {
       "name": "ronce",
       "source": "./mods/ronce",
       "description": "Guardrails, output shaping and telemetry for Claude Code sessions, driven by a per-project policy.",
       "category": "engineering",
-      "keywords": ["hooks", "guardrails", "telemetry", "mods"]
+      "keywords": [
+        "hooks",
+        "guardrails",
+        "telemetry",
+        "mods"
+      ]
     }
   ]
 }
