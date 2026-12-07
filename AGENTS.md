@@ -13,7 +13,7 @@ Canonical source of **generic Claude Code config** (project-agnostic), installab
 ## Non-negotiable rules
 
 - **Genericity**: an artifact here contains **no** project coupling (crate/script/path name, imposed tracker, imposed stack). If useful but coupled → split: the generic principle here, the tooling in the project repo. A precedence note ("if this repo has a specific X skill, it wins") is expected, and states what the project variant knows that this one cannot - without naming an example project.
-- **Language**: English (code identifiers may remain as-is). Correct accents, "siliceum" always lowercase.
+- **Language**: English (code identifiers may remain as-is). One deliberate exception: the quoted triggers of a skill `description` are bilingual, English and French, because routing matches the user's prompt in either language - keep both. Correct accents, "siliceum" always lowercase.
 - **Commits**: `type(scope): description` format (`feat|fix|refactor|test|docs|chore`), 1st line ≤ 72 chars, **never** mention Claude/AI/LLM. **Ask for confirmation before any commit.**
 - **Pre-commit validation**: `npm test` must be **green** (see Harness).
 

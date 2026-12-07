@@ -1,7 +1,7 @@
 {
   "source": {
     "package": "ronce-racine",
-    "version": "0.11.1",
+    "version": "0.12.0",
     "contentHash": "sha256-36345c85b691008d0c3a0e35db6cc079401f602d70d3795aa50ca46d8ef57e24"
   },
   "installed": [

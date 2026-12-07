@@ -13,6 +13,11 @@ checks this file against the tags, the GitHub Releases and npm.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-07
+
+Minor, not patch: six skills and the `code-reviewer` agent gain a step. Nothing
+a 0.11.x install relies on is removed.
+
 ### Added
 - **Root cause and what already exists, before the code and in review.** A
   short mandatory step, written once in
