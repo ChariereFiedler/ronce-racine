@@ -56,4 +56,5 @@ jobs:
 
       # npm publish stays manual on purpose: it needs an NPM_TOKEN this
       # repository does not hold. `npm run build && npm publish` from a clean
-      # checkout of the tag, once this workflow is green.
+      # checkout of the tag, once this workflow is green, then
+      # `npm run release:check` (docs/decisions.md, 2026-12-07).

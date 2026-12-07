@@ -4,6 +4,7 @@ commits.md
 doc-code-parity.md
 error-handling-discipline.md
 minimal-code.md
+no-frenchified-jargon.md
 no-raw-sql-interpolation.md
 pre-commit-secret-detection.md
 secure-logging.md

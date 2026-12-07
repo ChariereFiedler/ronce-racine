@@ -156,3 +156,34 @@ Choices inside the decision: the requirement needs a score of 2 (a quoted phrase
 **Consequences**: a false requirement costs one Skill call per session. A subagent is only held to skills the catalog holds, so that one without the Skill tool can still load them by Read; a project skill outside the catalog binds the main session only. The settings-file `skill-reminder` hook keeps suggesting and nothing more; a repository that wants the gate installs the mod. Out of reach, and said so in `the-ronce-mod.md`: a file written by a shell script (its commit is held), a git alias, a session resumed in a new process.
 
 **Status**: Accepted.
+
+## 2026-12-07 - Releases: pull requests on `main`, frozen tags, unpublished versions
+
+**Context**: an audit of what was published against `CHANGELOG.md` found four slips, none caught by any check. The 0.6.0 section was never released (0.7.0 was cut the same day). The 0.9.0 tag was pushed, its release workflow failed on two tests needing a git identity, and no release was attempted again: npm went from 0.8.0 to 0.10.0 while the changelog described a 0.9.0. The v0.10.0 tag was moved from `906014a` to `27cffe2` after a failed release. And pull requests #3, #5 and #6 were merged into the public `main`, against the 2026-07-21 entry's "one commit per release"; #5 and #6 never reached `master`, so the next release - built from `master`'s tree with `git commit-tree` - would have erased them from `main`.
+
+**Options** for the pull requests: *(a)* forbid merging on GitHub, bring each pull request into `master` and close it once released; *(b)* accept the merge into `main`, and bring every such commit back into `master` before the next release.
+
+**Decision**:
+1. **(b)**. A pull request may be merged into `main`; this supersedes the "one commit per release" reading of the 2026-07-21 entry, whose purpose - the private history never reaches the public remote - is unchanged. Every commit merged into `main` since its last `release:` commit is cherry-picked onto `master` before a release (`git cherry-pick <sha>` applies across the two unrelated histories).
+2. **A pushed tag never moves and is never deleted**, and it is always annotated (`git tag -a`). A release whose workflow fails is fixed on `master` and released as the next patch version.
+3. **A version is released once it has its tag, its GitHub Release and its npm version.** A changelog section that never got there is marked `[UNPUBLISHED]` in its heading and says which version shipped its changes.
+4. **`tools/release-check.ts` checks all of the above** (`npm run release:check`): with `--before-release` before building the release commit, without it after `npm publish`. It stays out of `npm test` because it reads the network and the published state.
+
+Option (a) matches the letter of the earlier entry but not the practice: three pull requests in a row were merged on GitHub, so the rule needs a check, not a reminder.
+
+The release sequence, which completes the 2026-08-24 amendment of the 2026-07-21 entry:
+
+```sh
+git cherry-pick <each main commit since the last release:>   # on master
+# bump package.json and package-lock.json; [Unreleased] becomes [X.Y.Z] - date
+npm test && npm run release:check -- --before-release
+# build the release commit as in the 2026-08-24 amendment, check its diff
+git push github <commit>:refs/heads/main
+git tag -a vX.Y.Z <commit> -m "vX.Y.Z" && git push github vX.Y.Z
+# once the Release workflow is green: npm publish from a clean checkout of the tag
+npm run release:check
+```
+
+**Consequences**: `git log main` now reads as releases plus merged pull requests. 0.6.0 and 0.9.0 stay unpublished, and the lightweight v0.9.0 tag stays as the trace of the failed attempt. The v0.10.0 move cannot be undone: a clone that fetched the tag before the move keeps `906014a` until `git fetch --tags --force`.
+
+**Status**: Accepted.

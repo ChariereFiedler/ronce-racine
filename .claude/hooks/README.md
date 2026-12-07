@@ -102,6 +102,13 @@ none.
 
 Locates skills in this order: `$CLAUDE_PROJECT_DIR/.claude/skills`, `./.claude/skills`, `./skills`.
 
+**It suggests; it does not enforce.** A suggestion is information the model may
+drop, and a subagent never sees it. Loading the required skills by default and
+refusing to write, commit or delegate until they are loaded is the `ronce`
+mod's skill gate ([`docs/the-ronce-mod.md`](../docs/the-ronce-mod.md#the-skill-gate)):
+only the mod sees a subagent start and can hold that subagent to its own
+loading. There is no settings-file wiring for it; install the mod.
+
 ```json
 {
   "hooks": {

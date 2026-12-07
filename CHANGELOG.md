@@ -7,7 +7,17 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Individual artifacts (rules, skills, hooks) also carry their own `version` in
 their frontmatter; this file tracks the toolkit as a whole.
 
+A version marked `[UNPUBLISHED]` was prepared but never reached npm nor a GitHub
+Release; its changes shipped with the next version. `tools/release-check.ts`
+checks this file against the tags, the GitHub Releases and npm.
+
 ## [Unreleased]
+
+## [0.11.0] - 2026-12-07
+
+Minor, not patch: the `ronce` mod goes to 0.8 (the skills a prompt calls for
+are enforced) and the catalog gains a rule. Nothing a 0.10.x install relies on
+is removed.
 
 ### Added
 - **`ronce` mod 0.8.0 - the skills a prompt calls for are loaded by default and
@@ -31,16 +41,25 @@ their frontmatter; this file tracks the toolkit as a whole.
   Observed cause: for a whole day the reminder was ignored, subagents never
   loaded the skills, and the tests they wrote were rejected in review. Detail:
   `docs/the-ronce-mod.md`, decision of 2026-12-04 in `docs/decisions.md`.
+- **`no-frenchified-jargon` rule** (always on): a reply written in French
+  keeps technical terms as the code and docs spell them (stub, flag, deploy,
+  circuit breaker), so the reader can grep what they read. Observed cause: a
+  stubs server described as a "serveur de bouchons", which nobody recognised.
 
 ### Fixed
 - **`ronce` mod**: the type contract now declares the `contextFired` state the
   context signal writes, so `claude plugin validate` passes again.
+- **This changelog described two versions that were never published.** 0.6.0
+  and 0.9.0 are now marked `[UNPUBLISHED]` and say which release shipped their
+  changes; `npm run release:check` compares the changelog with the tags, the
+  GitHub Releases and npm.
 
-## [0.10.0] - 2026-11-19
+## [0.10.0] - 2026-11-20
 
 Minor, not patch: the `ronce` mod goes from 0.5 to 0.7 (session guards, then the
-project's ticket form) and the catalog gains an audit skill. Nothing a 0.9.x
-install relies on is removed.
+project's ticket form) and the catalog gains an audit skill. Nothing a 0.8.x
+install relies on is removed. 0.9.0 was never published, so an upgrade from
+0.8.x also receives everything listed under 0.9.0 below.
 
 ### Added
 - **`ronce` mod 0.6 - four guards on what a session costs.** A session that
@@ -83,7 +102,11 @@ install relies on is removed.
   ticket, an issue or a bug report names the project's ticket skill
   (`ticket.skill`) before `bug-ticket-root-cause`.
 
-## [0.9.0] - 2026-10-22
+## [0.9.0] - 2026-10-22 [UNPUBLISHED]
+
+Tagged but never published: the release workflow failed on two tests that
+needed a git identity the runner does not have, and no release was attempted
+again. Not on npm, no GitHub Release. These changes first shipped in 0.10.0.
 
 Minor, not patch: the `ronce` mod (an in-process plugin of function hooks, enforced rules, quality
 checks and a session report) ships with the plugin for the first time, the measurement base is
@@ -540,6 +563,9 @@ Read and Write. Nothing a 0.8.x install relies on is removed.
 
 ## [0.7.0] - 2026-08-08
 
+0.6.0 was never published, so an upgrade from 0.5.3 also receives everything
+listed under 0.6.0 below.
+
 ### Added
 - **`uninstall`**, the command that was missing. Driven by the lockfile, so it
   removes what it installed and nothing else: detached artifacts stay, a
@@ -579,7 +605,10 @@ Read and Write. Nothing a 0.8.x install relies on is removed.
 - A batch of documentation claims that no longer matched the code, mostly in
   `docs/adopting-a-repo.md`, `docs/architecture.md` and `docs/developing.md`.
 
-## [0.6.0] - 2026-08-08
+## [0.6.0] - 2026-08-08 [UNPUBLISHED]
+
+Never tagged nor published: 0.7.0 was cut the same day, before 0.6.0 had been
+released. Not on npm, no GitHub Release. These changes first shipped in 0.7.0.
 
 Bringing the engineering floor up to the level of the monitoring plugin
 sitting next to it - and then letting the new gates find what they found.

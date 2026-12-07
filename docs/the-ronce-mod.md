@@ -40,7 +40,7 @@ is what moves it.
 
 ### The rules are not in the mod
 
-The mod acts on tool calls; it ships no rule files. The 13 always-on rules are
+The mod acts on tool calls; it ships no rule files. The 14 always-on rules are
 Markdown context and still come from the CLI (`install <repo> --rules-only`),
 or from a symlink of `rules/` to `~/.claude/rules/shared` for personal use. See
 [`distribution-model.md`](distribution-model.md).
