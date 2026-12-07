@@ -9,6 +9,33 @@ their frontmatter; this file tracks the toolkit as a whole.
 
 ## [Unreleased]
 
+### Added
+- **`ronce` mod 0.8.0 - the skills a prompt calls for are loaded by default and
+  enforced.** A prompt that calls for a skill now carries the skill's text, not
+  only its name, and the mod refuses Write, Edit, NotebookEdit, Agent, a forge
+  MCP tool that opens a pull request or pushes files, and a shell commit, pull
+  or merge request, or issue creation (read word by word: a search for the
+  text `git commit` is not held) until that skill is loaded (Skill tool, or a
+  whole Read of the catalog's own `SKILL.md`). Reading and searching are never
+  held. A subagent's brief names the skills it must load, and the subagent is
+  held by the same gate under its own id, resumed ones included; agent types
+  that only read are exempt. The project's own skill (`skillHints`,
+  `ticket.skill`) is required first. Requirements add up over the session and
+  are lifted only by loading. Only the owner moves the switch: `claude` started
+  with `RONCE_SKILL_GATE=off` or `shadow`, or `skillGate` in the project
+  policy; the gate refuses the session's own edits of that file and any command
+  naming the variable, and no marker lifts it. Default floor: score 2, measured
+  with the new `tools/skill-gate-rate.ts`: on 2 817 prompts typed over 30
+  days, 5.2 % would be gated (0.6 % of those under 2 000 characters), 21.4 %
+  at a floor of 1.
+  Observed cause: for a whole day the reminder was ignored, subagents never
+  loaded the skills, and the tests they wrote were rejected in review. Detail:
+  `docs/the-ronce-mod.md`, decision of 2026-12-04 in `docs/decisions.md`.
+
+### Fixed
+- **`ronce` mod**: the type contract now declares the `contextFired` state the
+  context signal writes, so `claude plugin validate` passes again.
+
 ## [0.10.0] - 2026-11-19
 
 Minor, not patch: the `ronce` mod goes from 0.5 to 0.7 (session guards, then the
