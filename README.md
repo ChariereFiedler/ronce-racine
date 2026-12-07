@@ -265,7 +265,7 @@ flowchart LR
 | Data | `sql-migrations-discipline` | a migration edited after it shipped, or one that cannot be replayed |
 | Interfaces | `subscription-cleanup`, `ui-states-complete` | listeners and timers with no teardown, a screen that shows nothing while loading or failing |
 | Proof and memory | `test-discipline`, `doc-code-parity`, `detection-gap-protocol`, `commits` | tests never seen failing, a documented command that no longer matches the code, a P0 treated as a mere bug, a history nobody can scan |
-| Replies | `no-frenchified-jargon` | a technical term translated into French nobody can grep (a stub called "bouchon") |
+| Replies | `no-frenchified-jargon` | a technical term translated into a French word nobody can grep (a stub renamed in French) |
 
 Each rule's scope and its reason are in
 [`docs/rules-hooks-agents.md`](docs/rules-hooks-agents.md). They reach a project

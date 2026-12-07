@@ -352,7 +352,7 @@ function rulesCheck(): void {
   const errors = files.flatMap((file) => {
     const raw = readFileSync(join(RULES, file), "utf8");
     const { fm } = parseFrontmatter(raw);
-    const errs: string[] = unquotedColonProblems(raw, file);
+    const errs: string[] = [...unquotedColonProblems(raw, file), ...frenchProblems(raw, file)];
     if (!fm.version) errs.push(`${file}: version missing`);
     else if (!SEMVER.test(fm.version)) errs.push(`${file}: version "${fm.version}" not semver`);
     const reviewed = fm.metadata?.["last-reviewed"];
@@ -364,6 +364,7 @@ function rulesCheck(): void {
       errs.push(`${file}: no docs/rules/${file} page`);
     } else {
       const doc = readFileSync(docPath, "utf8");
+      errs.push(...frenchProblems(doc, `docs/rules/${file}`));
       const shown = /\|\s*\*\*Version\*\*\s*\|\s*([\d.]+)\s*\|/.exec(doc)?.[1];
       if (!shown) errs.push(`docs/rules/${file}: no Version cell`);
       else if (shown !== fm.version) errs.push(`docs/rules/${file}: documents ${shown}, rule is ${fm.version}`);
@@ -383,6 +384,20 @@ function rulesCheck(): void {
 }
 
 /**
+ * The repository is English-facing. Accents alone missed "Quand MOI et pas X";
+ * a few function words catch French prose written without them. A rule about
+ * French replies once shipped French examples because only the templates were
+ * checked.
+ */
+function frenchProblems(raw: string, label: string): string[] {
+  const problems: string[] = [];
+  if (/[éèêàçùôîïâûÉÈÀÇ]/.test(raw)) problems.push(`${label}: French characters (the repo is English-facing)`);
+  const fr = raw.match(/\b(quand|pour|avec|dans|les|une|qui|sans|sortie|etape|principe)\b/gi);
+  if (fr) problems.push(`${label}: French words ${[...new Set(fr.map((w) => w.toLowerCase()))].join(", ")}`);
+  return problems;
+}
+
+/**
  * Validates the contributor-facing templates. They escape every other check
  * (they are not skills), yet they are the first thing a contributor copies and
  * they render on the repository home. Two regressions already shipped this way:
@@ -394,11 +409,7 @@ function templatesCheck(): void {
   const errors: string[] = [];
   for (const f of files) {
     const raw = readFileSync(join(dir, f), "utf8");
-    errors.push(...unquotedColonProblems(raw, f));
-    // Accents alone missed "Quand MOI et pas X"; a few function words catch prose.
-    if (/[éèêàçùôîïâûÉÈÀÇ]/.test(raw)) errors.push(`${f}: French characters (the repo is English-facing)`);
-    const fr = raw.match(/\b(quand|pour|avec|dans|les|une|qui|sans|sortie|etape|principe)\b/gi);
-    if (fr) errors.push(`${f}: French words ${[...new Set(fr.map((w) => w.toLowerCase()))].join(", ")}`);
+    errors.push(...unquotedColonProblems(raw, f), ...frenchProblems(raw, f));
   }
   if (errors.length) {
     console.error(`✗ ${errors.length} template problem(s):\n  ${errors.join("\n  ")}`);

@@ -13,6 +13,14 @@ checks this file against the tags, the GitHub Releases and npm.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-07
+
+### Fixed
+- **`no-frenchified-jargon` 1.0.1 is written in English only.** 1.0.0 quoted
+  French words and a French sentence as its examples, in a repository whose
+  artifacts are English-only; the examples now describe the translation
+  instead of quoting it.
+
 ## [0.11.0] - 2026-12-07
 
 Minor, not patch: the `ronce` mod goes to 0.8 (the skills a prompt calls for
@@ -44,7 +52,7 @@ is removed.
 - **`no-frenchified-jargon` rule** (always on): a reply written in French
   keeps technical terms as the code and docs spell them (stub, flag, deploy,
   circuit breaker), so the reader can grep what they read. Observed cause: a
-  stubs server described as a "serveur de bouchons", which nobody recognised.
+  stubs server described with a literal French translation nobody recognised.
 
 ### Fixed
 - **`ronce` mod**: the type contract now declares the `contextFired` state the

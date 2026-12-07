@@ -1,8 +1,8 @@
 {
   "source": {
     "package": "ronce-racine",
-    "version": "0.11.0",
-    "contentHash": "sha256-b7446984e30e5bbcbed3dd613cc1fede2197fb10696040c172abeaa8f27810d1"
+    "version": "0.11.1",
+    "contentHash": "sha256-baf7a7eed5cf5411aff0c4a7bec99170f2ae506f18593d65b4d7dafd14a8775c"
   },
   "installed": [
     "agent:code-reviewer.md",
