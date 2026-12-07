@@ -1,9 +1,9 @@
 ---
 name: bug-ticket-root-cause
 description: Use when reporting or documenting an observed bug as a ticket (any tracker - GitLab, Jira, GitHub) - "report a bug", "signale un bug", "create a bug ticket", "crée un ticket de bug", "it doesn't work", "ça ne marche pas", a regression to document without fixing it now.
-version: 1.0.2
+version: 1.1.0
 metadata:
-  last-reviewed: 2026-09-04
+  last-reviewed: 2026-12-07
   category: bug
 ---
 
@@ -46,6 +46,7 @@ What (observed vs expected) · Where (page/endpoint/module) · Since when (commi
 - Confront the facts where possible (an existing test that should have failed - why didn't it?, a query, a log)
 - Deliverable: **mechanism** (≠ symptom) + **cited code `file:line`** + introducing commit + hypothesis status (`confirmed` / `strong` / `to validate`)
 - Without code access: say so explicitly and mark the cause `to investigate` - do not disguise a design hypothesis as a root cause
+- If the mechanism is a constraint the codebase owns (a helper, a lifecycle, a configuration), the ticket names that constraint as the cause, not the code that trips over it, and lists what the stdlib or a dependency already offers - so the fixer removes the cause instead of working around it. Questions and signals: [`../recurring-bug-root-cause/reference/root-cause-first.md`](../recurring-bug-root-cause/reference/root-cause-first.md)
 
 ### 3. Ticket content
 - **Context**: symptom, expected behavior, user impact

@@ -187,3 +187,13 @@ npm run release:check
 **Consequences**: `git log main` now reads as releases plus merged pull requests. 0.6.0 and 0.9.0 stay unpublished, and the lightweight v0.9.0 tag stays as the trace of the failed attempt. The v0.10.0 move cannot be undone: a clone that fetched the tag before the move keeps `906014a` until `git fetch --tags --force`.
 
 **Status**: Accepted.
+
+## 2026-12-07 - The root-cause step lives in a skill's `reference/`, not in a rule
+
+**Context**: six skills and one agent now ask the same question before writing or approving code - is this code working around a defect it could remove, and does the stdlib or a dependency already do it? The text needs one home. A rule is the natural place for an always-on discipline, but rules are deliberately absent from the plugin (see `distribution-model.md`), so a skill used through the plugin would point to a file that is not there.
+
+**Decision**: the step is written once in `skills/recurring-bug-root-cause/reference/root-cause-first.md`, as the audit scoring model already is in `audit-report/reference/`. Each skill carries one line that states the question and points to it; `tests/skills-validate.test.ts` fails if a skill restates the step or stops pointing to it. The `code-reviewer` agent states the question in its own body: an agent has no base directory to resolve a skill's relative path from.
+
+**Consequences**: a repository that installs an implementation skill through the CLI without `recurring-bug-root-cause` has a dangling pointer; the line in the skill still carries the question itself, so the step survives without the reference. The `rules/minimal-code.md` hierarchy (stdlib, dependency, repo) stays the always-on version of the "what already exists" half.
+
+**Status**: Accepted.

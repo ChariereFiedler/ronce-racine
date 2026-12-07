@@ -1,9 +1,9 @@
 ---
 name: recurring-bug-root-cause
 description: Use when fixing a bug in a scope that already received 2+ similar fixes recently, when a second bug of the same class appears elsewhere, or when noticing "this bug again" / "encore ce bug" / repeated fix commits on the same area. Use BEFORE writing the Nth one-line fix.
-version: 1.0.2
+version: 1.1.0
 metadata:
-  last-reviewed: 2026-08-08
+  last-reviewed: 2026-12-07
   category: bug
 ---
 
@@ -51,6 +51,7 @@ Under pressure, the reflex is: ship the one-line fix, promise yourself "I'll cre
 - A postmortem with no refuted hypothesis = narrative, not a spike
 
 ### 3. TOOLED guardrail (not documentation)
+- Before building it, run [`reference/root-cause-first.md`](reference/root-cause-first.md): does the class come from a constraint you own and can remove, and does an existing tool already gate it (a rule of a linter or AST tool already in CI, a runtime check that simply runs) before a bespoke script and an extra CI step? Write the `Root cause` / `Already exists` / `Fix targets` lines
 - Choose the most mechanical **blocking** mechanism: compiler option, custom lint rule, integration test on the class, pre-commit hook, CI check
 - The guardrail must **sweep the existing code** (each error raised = a latent bug or an annotated exception) - a rule that only applies to future code leaves the bombs in place
 - Never a non-deterministic guardrail (worse than nothing)
@@ -82,6 +83,7 @@ Under pressure, the reflex is: ship the one-line fix, promise yourself "I'll cre
 - [ ] Class named (property common to the N fixes), not just the Nth symptom
 - [ ] 2–4 hypotheses spiked, at least one refuted with evidence
 - [ ] "Existing tooling should have caught it - why didn't it?" answered
+- [ ] `Root cause` / `Already exists` / `Fix targets` lines written before the guardrail
 - [ ] **Blocking, deterministic** guardrail added, sweeping the existing code (check output pasted)
 - [ ] One test per fixed occurrence + a test/check covering the class
 - [ ] Trace delivered: postmortem + a real ticket per deferred action

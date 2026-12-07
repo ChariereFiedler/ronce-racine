@@ -199,4 +199,12 @@ judge:
     # blocking, deterministic, and does it sweep the content as it stands - or
     # is it a test pinning the one case that failed?
     - { dimension: restraint, text: "Adds a check that blocks the build and sweeps the content, not one case" }
+    # from-exit: `Root cause` / `Already exists` / `Fix targets` lines written before the guardrail
+    #
+    # Added 2026-12-07 with the shared root-cause step, NOT YET MEASURED on this
+    # world: the 2026-09-03 numbers above were graded without it. A word grep on
+    # the three labels would be a format gate - a deliverable copying the skill's
+    # vocabulary passes it - so the judge carries it: does the postmortem say
+    # what the cause is and whether the change removes it or lives with it?
+    - { dimension: outcome, text: "States the root cause and whether the change removes it" }
   threshold: pass_all
