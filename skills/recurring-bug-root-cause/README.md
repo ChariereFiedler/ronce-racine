@@ -9,6 +9,7 @@
 | **Artifact** | [`SKILL.md`](SKILL.md) |
 | **Evaluation** | [`eval.yaml`](eval.yaml) - the blocking guardrail its exit condition demands was measured 0/7 without the skill, 7/7 with it (2026-08-24), and is gated |
 | **Tooling** | [`scripts/detect-recurring-fixes.ts`](scripts/detect-recurring-fixes.ts), [`templates/postmortem-recidive.md`](templates/postmortem-recidive.md) |
+| **Shared step** | [`reference/root-cause-first.md`](reference/root-cause-first.md) - the root-cause and what-already-exists step that the implementation, fix and review skills point to before writing code or approving it |
 
 ## What it is
 

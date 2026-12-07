@@ -1,9 +1,9 @@
 ---
 name: ddd-backend-implementation
 description: Use when implementing a backend feature in DDD layers, deciding where business logic / validation / I-O belongs during implementation, respecting the dependency direction toward the domain, or splitting commands from queries (CQRS). Use AFTER the model is designed, DURING implementation - "implement this backend feature", "implémente cette feature backend", "code these DDD layers", "implémente les couches DDD".
-version: 1.0.1
+version: 1.1.0
 metadata:
-  last-reviewed: 2026-08-08
+  last-reviewed: 2026-12-07
   category: feature
 ---
 
@@ -32,6 +32,7 @@ The implementation respects two non-negotiable constraints: **the order of the l
 
 Implement in this order, never the reverse, never a short-circuit. Test each layer before moving to the next.
 
+0. **Root cause and what already exists** - before the first layer: name the constraint that makes this code necessary, ask whether that constraint is the defect to fix, search the stdlib, the dependencies and the repo, then write the `Root cause` / `Already exists` / `Fix targets` lines. Step and signals: [`../recurring-bug-root-cause/reference/root-cause-first.md`](../recurring-bug-root-cause/reference/root-cause-first.md)
 1. **Domain** - aggregate + invariants
    - Value object for every constrained field, never a bare primitive; validate the constraint at construction
    - Invariants validated in the aggregate's **constructor / methods**, nowhere else
@@ -53,6 +54,7 @@ Implement in this order, never the reverse, never a short-circuit. Test each lay
 5. **Integration tests** - from the edge down to persistence, on the happy path + at least one invariant rejection
 
 ```
+- [ ] Root cause + already exists + fix target written, before any code
 - [ ] Domain: aggregate + value objects + invariants, pure tests green
 - [ ] Application: command/query + ports, handler with no business logic
 - [ ] Infrastructure: port adapters, parameterized queries
@@ -79,6 +81,7 @@ Implement in this order, never the reverse, never a short-circuit. Test each lay
 
 ## Exit condition
 
+- [ ] `Root cause` / `Already exists` / `Fix targets` lines written before the code; a symptom fix names the ticket of its cause
 - [ ] All 4 layers exist in order, each tested before the next
 - [ ] No business logic outside the domain (neither handler nor infra)
 - [ ] Dependency direction respected: domain independent of infra and framework

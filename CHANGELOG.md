@@ -13,6 +13,21 @@ checks this file against the tags, the GitHub Releases and npm.
 
 ## [Unreleased]
 
+### Added
+- **Root cause and what already exists, before the code and in review.** A
+  short mandatory step, written once in
+  `skills/recurring-bug-root-cause/reference/root-cause-first.md`: name the
+  constraint that makes the code necessary, ask whether that constraint is the
+  defect, search the stdlib, the dependencies and the repository, then write
+  three lines (`Root cause`, `Already exists`, `Fix targets`); a deliberate
+  symptom fix opens the ticket of its cause. `ddd-backend-implementation` and
+  `frontend-fullstack-implementation` 1.1.0 run it as step 0,
+  `bug-triage-structured` 1.2.0 before a fix, `recurring-bug-root-cause` 1.1.0
+  before building a guardrail, `bug-ticket-root-cause` 1.1.0 names an owned
+  constraint as the cause. `merge-request-review` 1.1.0 and the `code-reviewer`
+  agent ask it as a blocking question: does the change work around a defect,
+  or rewrite what the stdlib or a dependency already does?
+
 ## [0.11.1] - 2026-12-07
 
 ### Fixed

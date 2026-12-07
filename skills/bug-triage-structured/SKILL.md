@@ -1,9 +1,9 @@
 ---
 name: bug-triage-structured
 description: Use when a bug needs full triage before deciding what to do with it - "reproduce and analyze this bug", "reproduis et analyse ce bug", "fix now or open a ticket?", "faut-il corriger maintenant ou ouvrir un ticket", "triage this bug", "trie ce bug", a fresh bug report where reproduction and root cause are still unknown. NOT for merely documenting an already-understood bug.
-version: 1.1.1
+version: 1.2.0
 metadata:
-  last-reviewed: 2026-08-08
+  last-reviewed: 2026-12-07
   category: bug
 ---
 
@@ -57,6 +57,8 @@ Rule on criteria, not on feeling:
 
 When in doubt → ticket. A fix whose cause is not confirmed is a fix by trial and error.
 
+**Fix now → before coding it**, ask whether the fix removes the cause or lives with it: name the constraint the fix works around, ask whether that constraint is the defect, search the stdlib, the dependencies and the repo, then write the `Root cause` / `Already exists` / `Fix targets` lines. A deliberate symptom fix opens the ticket of its cause. Step and signals: [`../recurring-bug-root-cause/reference/root-cause-first.md`](../recurring-bug-root-cause/reference/root-cause-first.md)
+
 ### 4. Confirmation test
 In **both** branches, write/identify the test that materializes the bug: it must **fail before** the fix and **pass after**.
 - Fix branch: add the test, see it red, fix, see it green (paste both outputs).
@@ -90,6 +92,7 @@ If the scope has already had 2+ recent fixes → apply `recurring-bug-root-cause
 - [ ] Deterministic reproduction established (or `intermittent` status assumed with conditions noted)
 - [ ] Root cause = mechanism + `file:line` (or `to investigate` for lack of code access)
 - [ ] Fix/ticket decision made on explicit criteria
+- [ ] Fix branch: `Root cause` / `Already exists` / `Fix targets` lines written before the fix; a symptom fix names the ticket of its cause
 - [ ] Confirmation test red-before / green-after (outputs pasted if fix; table filled if ticket)
 - [ ] Recurrence checked - `recurring-bug-root-cause` applied if 2+ recent fixes on the scope
 

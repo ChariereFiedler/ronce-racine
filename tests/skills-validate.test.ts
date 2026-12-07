@@ -5,7 +5,7 @@
  * skills/ tree; what needs a test of its own is the path arithmetic, because
  * it decides what an author is allowed to WRITE in a SKILL.md.
  */
-import { test, assert, absent, initWork, finish, ROOT } from "./helpers.js";
+import { test, assert, absent, contains, initWork, finish, ROOT } from "./helpers.js";
 import { crossSkillPaths } from "../tools/skills.js";
 import { isDistributed } from "../src/lock.js";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -56,6 +56,39 @@ test("a skill's changelog lives beside it, not inside the text the agent reads",
     absent(readFileSync(skill, "utf8"), "## Changelog", `${dir}: the changelog must not sit in the text the agent reads`);
     assert(existsSync(join(SKILLS, dir, "CHANGELOG.md")), `${dir}: CHANGELOG.md must exist beside the skill`);
   }
+});
+
+const ROOT_CAUSE_STEP = "recurring-bug-root-cause/reference/root-cause-first.md";
+const SKILLS_RUNNING_ROOT_CAUSE_STEP = [
+  "ddd-backend-implementation",
+  "frontend-fullstack-implementation",
+  "bug-triage-structured",
+  "bug-ticket-root-cause",
+  "merge-request-review",
+];
+
+test("every skill that writes, fixes or reviews code points to the one root-cause step", () => {
+  // A session wrote a per-event-loop registry to live with a helper that
+  // created a loop per call, and its review approved it: neither asked whether
+  // the constraint was the defect. The step is written once and pointed to, so
+  // the skills cannot drift into five versions of it.
+  const step = readFileSync(join(SKILLS, ROOT_CAUSE_STEP), "utf8");
+  for (const label of ["Root cause:", "Already exists:", "Fix targets:"])
+    contains(step, label, `the shared step must define the "${label}" line`);
+  for (const dir of SKILLS_RUNNING_ROOT_CAUSE_STEP) {
+    const skill = readFileSync(join(SKILLS, dir, "SKILL.md"), "utf8");
+    contains(skill, `../${ROOT_CAUSE_STEP}`, `${dir}: must point to the shared root-cause step`);
+    absent(skill, "## Signals that the code works around its own cause", `${dir}: points to the step, does not restate it`);
+  }
+  const host = readFileSync(join(SKILLS, "recurring-bug-root-cause", "SKILL.md"), "utf8");
+  contains(host, "reference/root-cause-first.md", "the host skill runs its own step before a guardrail");
+});
+
+test("the code-reviewer agent asks the root-cause question as a blocker", () => {
+  // An agent has no base directory to resolve a skill's relative path from,
+  // so the question is written in the agent itself.
+  const agent = readFileSync(join(ROOT, "agents", "code-reviewer.md"), "utf8");
+  contains(agent, "**Root cause (blocking)**", "the reviewer must rank the root-cause question as blocking");
 });
 
 test("a per-skill changelog is never distributed", () => {

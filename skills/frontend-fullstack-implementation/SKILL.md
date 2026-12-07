@@ -1,9 +1,9 @@
 ---
 name: frontend-fullstack-implementation
 description: Use when implementing a frontend feature end-to-end - "implement the frontend for X", "add the X page", "implémente le frontend pour X", "ajoute la page X", structuring types/state/logic/UI layers, adding data-testid attributes, or avoiding subscription leaks. Use for any new screen or interactive component once the spec exists.
-version: 1.0.1
+version: 1.1.0
 metadata:
-  last-reviewed: 2026-08-08
+  last-reviewed: 2026-12-07
   category: frontend
 ---
 
@@ -40,6 +40,7 @@ Two non-negotiable cross-cutting disciplines: **`data-testid` on every locator**
 ## Protocol
 
 ```
+- [ ] 0. root cause + already exists + fix target written, before any code
 - [ ] 1. types/models: DTOs mirroring the API contract, statuses as literal unions
 - [ ] 2. store/state: minimal state (loading/error/data), actions = only mutation point, no raw fetch
 - [ ] 3. composable/hook: derived values (computed), no state duplication
@@ -49,6 +50,10 @@ Two non-negotiable cross-cutting disciplines: **`data-testid` on every locator**
 - [ ] 7. cleanup: every subscription / watch / listener has its teardown
 - [ ] 8. validation: tests + typecheck + lint run, output pasted
 ```
+
+### 0. Root cause and what already exists
+
+Before the first layer: name the constraint that makes this code necessary, ask whether that constraint is the defect to fix, search the framework, the dependencies and the repo, then write the `Root cause` / `Already exists` / `Fix targets` lines. Step and signals: [`../recurring-bug-root-cause/reference/root-cause-first.md`](../recurring-bug-root-cause/reference/root-cause-first.md)
 
 ### 1. types/models
 
@@ -116,6 +121,7 @@ npm run lint
 
 ## Exit condition
 
+- [ ] `Root cause` / `Already exists` / `Fix targets` lines written before the code; a symptom fix names the ticket of its cause
 - [ ] Layers shipped in order: types → state → logic → page → components
 - [ ] Every state mutation goes through an action; no raw fetch outside the project helper
 - [ ] The 4 states (loading/error/empty/success) handled, each with a distinct `data-testid`

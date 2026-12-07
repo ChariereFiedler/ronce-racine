@@ -1,9 +1,9 @@
 ---
 name: merge-request-review
 description: Use when reviewing a merge/pull request or a branch diff before merge - "review this MR", "review this PR", "validate this branch diff", "review cette MR", "review cette PR", "valide ce diff de branche", before integrating someone else's work into the mainline.
-version: 1.0.1
+version: 1.1.0
 metadata:
-  last-reviewed: 2026-08-08
+  last-reviewed: 2026-12-07
   category: process
 ---
 
@@ -44,6 +44,7 @@ Read the whole diff first, then work through the checklist:
 - [ ] Disabled tests (.skip, xit, #[ignore]) without justification
 - [ ] No conflict with the target (otherwise → resolve before merge)
 - [ ] The diff does what the ticket says, and nothing out of scope
+- [ ] BLOCKING - root cause: does the change work around a defect instead of fixing it, or rewrite what the stdlib or an existing dependency already does? If yes and it carries no `Root cause` / `Fix targets` lines with a ticket for the cause → request changes (questions and signals: `../recurring-bug-root-cause/reference/root-cause-first.md`)
 - [ ] Explicit verdict issued: approve OR request changes
 ```
 
@@ -61,12 +62,14 @@ If there is a conflict with the target: rebase/merge the target into the source,
 | "Small diff, no need to read" | A secret or a breaking change fits in one line |
 | "It's urgent, I merge" | Urgency does not change the checklist; a broken merge costs more than a review |
 | "The contract doesn't look touched" | Check the public signatures/props/events called elsewhere, don't assume |
+| "The workaround is clean and well tested, I approve" | Review the constraint, not only the code written to live with it: a per-event-loop client registry of about 200 lines survived review, where the stdlib's `asyncio.Runner` (one durable loop per thread) removed the cause |
 | "Minor conflict, I force-push" | Always `--force-with-lease`, never on the default branch |
 
 ## Exit condition
 
 - [ ] Full diff read (not just the forge summary)
 - [ ] Whole checklist worked through; every gap → blocking or justified
+- [ ] Root-cause question answered in the report: cause fixed, or symptom fix with a ticket for the cause
 - [ ] Verdict issued: approve or request changes, with reasons
 - [ ] If merged: green pipeline confirmed and no sensitive files
 
