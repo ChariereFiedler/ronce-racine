@@ -10,6 +10,11 @@ their frontmatter; this file tracks the toolkit as a whole.
 ## [Unreleased]
 
 ### Added
+- **`no-frenchified-jargon` 1.1.0 - glossary of terms kept in English.** The
+  rule now carries a table of about 70 terms by domain (CI/CD, infra and network,
+  security and access, data, code and tests, operations) with the francisations
+  never to write (gate, not "porte" ; token, not "jeton" ; queue, not "file
+  d'attente"), and a short list of French words that stay correct.
 - **`ronce` mod 0.8.0 - the skills a prompt calls for are loaded by default and
   enforced.** A prompt that calls for a skill now carries the skill's text, not
   only its name, and the mod refuses Write, Edit, NotebookEdit, Agent, a forge

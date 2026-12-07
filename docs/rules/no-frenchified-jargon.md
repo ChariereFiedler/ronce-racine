@@ -6,7 +6,7 @@
 |---|---|
 | **Type** | Rule (always-on) |
 | **Scope (`paths`)** | always active |
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Artifact** | [`rules/no-frenchified-jargon.md`](../../rules/no-frenchified-jargon.md) |
 
 ## What it enforces
@@ -14,6 +14,7 @@
 - Sentences in French, technical nouns as they appear in code, docs and tooling: stub, proxy, egress guard, flag, circuit breaker, deploy, plan/apply, bucket, runner, chunk, merge request, pipeline, worker, cache.
 - No made-up French equivalents: "serveur de bouchons" for a stubs server, "drapeau" for a feature flag, "disjoncteur" when the code says `circuit_breaker`.
 - Translate the sentence, never the noun.
+- A glossary in the rule lists about 70 terms by domain (CI/CD, infra and network, security and access, data, code and tests, operations): the term kept, and the francisations never to write. A short list of French words that stay correct prevents the opposite excess.
 
 ## Why it matters
 
