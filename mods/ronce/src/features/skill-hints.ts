@@ -4,9 +4,14 @@ import type { SkillHint, TicketConfig } from '../../types'
 const TICKET_PROMPT = /\b(tickets?|issues?|bug reports?|rapport de bug)\b/i
 const GENERIC_TICKET_SKILL = 'ronce-racine:bug-ticket-root-cause'
 
+/** The project's ticket skill when the prompt is about a ticket; null otherwise, or when the project declares none. */
+export function ticketSkillFor(ticket: TicketConfig | null, prompt: string): string | null {
+  return ticket && TICKET_PROMPT.test(prompt) ? ticket.skill : null
+}
+
 /** Names the project's ticket skill, then the generic bug ticket one, when the prompt is about a ticket. */
 export function ticketHint(ticket: TicketConfig | null, prompt: string): string | null {
-  if (!ticket || !TICKET_PROMPT.test(prompt)) return null
+  if (!ticket || ticketSkillFor(ticket, prompt) === null) return null
   return [
     '<skill-reminder>',
     `Cette demande parle d'un ticket. Le skill de rédaction de tickets du projet est \`${ticket.skill}\` : il fixe les sections du corps, à charger avant d'écrire l'issue.`,

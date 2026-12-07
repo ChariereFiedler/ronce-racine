@@ -11,13 +11,18 @@ import { loadPolicy } from '../../mods/ronce/src/policy/load.ts'
 const SKILL_MD = '---\nname: detection-sweep\ndescription: Use for a sweep - "lance un sweep", « balaye le projet ».\n---\n\nBody.\n'
 
 describe('skill catalog', () => {
-  it('takes the quoted triggers and the long words of the name, in lower case', () => {
+  it('takes the quoted triggers and the long words of the name, in lower case, the quoted ones also apart', () => {
     const skill = parseSkill('detection-sweep', SKILL_MD, 'ronce-racine')
     expect(skill).toEqual({
       name: 'detection-sweep',
       namespace: 'ronce-racine',
       triggers: ['lance un sweep', 'balaye le projet', 'detection', 'sweep'],
+      explicit: ['lance un sweep', 'balaye le projet'],
     })
+  })
+
+  it('keeps where the SKILL.md was read, when told', () => {
+    expect(parseSkill('detection-sweep', SKILL_MD, undefined, '/s/detection-sweep/SKILL.md')?.path).toBe('/s/detection-sweep/SKILL.md')
   })
 
   it('reads a CRLF SKILL.md as well as an LF one', () => {

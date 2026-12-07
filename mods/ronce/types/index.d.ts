@@ -109,8 +109,28 @@ export type SkillHint = { pattern: string; skill: string; reason: string; note?:
 export type SkillCatalogSource = { dir: string; namespace?: string }
 /** Skills suggested from their own descriptions, when no `skillHints` entry matched. */
 export type SkillCatalogConfig = { sources: SkillCatalogSource[]; max: number }
-/** A skill of the catalog: the quoted triggers of its description and the long words of its name. */
-export type CatalogSkill = { name: string; namespace?: string; triggers: string[] }
+/**
+ * A skill of the catalog: the quoted triggers of its description and the long words of its name
+ * (`triggers`), the quoted ones alone (`explicit`), and where its SKILL.md was read (`path`).
+ */
+export type CatalogSkill = { name: string; namespace?: string; triggers: string[]; explicit?: string[]; path?: string }
+
+/**
+ * Skills a prompt calls for are injected into its context and must be loaded (Skill tool, or a whole
+ * Read of their SKILL.md) before the session writes, commits, opens a ticket or delegates.
+ * `minScore` is the floor on `2 × explicit triggers + name words` found in the prompt; `max` caps
+ * the skills one prompt requires; `excerptChars` caps the text injected per skill; `exemptAgents`
+ * are the subagent types that only read, neither gated nor briefed.
+ */
+export type SkillGateConfig = { mode: Mode; minScore: number; max: number; excerptChars: number; exemptAgents: string[] }
+
+/**
+ * What one model loop (`main`, or a subagent's id) must load and has loaded. `required` grows over
+ * the session; `latest` is what the last prompt or brief that required anything required, which a
+ * subagent it starts inherits: a "go on" between the request and the delegation does not drop it.
+ */
+export type GateLoop = { required: string[]; latest: string[]; invoked: string[] }
+export type GateState = Record<string, GateLoop>
 
 /**
  * A command the mod runs on the host after an edit (`onEdit`) or after a turn (`background`).
@@ -173,6 +193,7 @@ export type Features = {
   fixRepeat: FixRepeatConfig | null
   skillHints: SkillHint[]
   skillCatalog: SkillCatalogConfig | null
+  skillGate: SkillGateConfig | null
   band: boolean
   checks: ChecksConfig
   ticket: TicketConfig | null
@@ -193,6 +214,7 @@ export type PolicyFile = {
   fixRepeat?: Partial<FixRepeatConfig> | null
   skillHints?: SkillHint[]
   skillCatalog?: Partial<SkillCatalogConfig> | null
+  skillGate?: Partial<SkillGateConfig> | null
   band?: boolean
   /** A list given here replaces the engine's list of the same kind. */
   checks?: Partial<ChecksConfig>
@@ -291,8 +313,12 @@ declare module 'claude-code' {
       wakes: number
       /** The skills of `skillCatalog`; null until read, at the session start or the first prompt. */
       catalog: CatalogSkill[] | null
+      /** The context thresholds already signalled, until a compaction brings the context back under them. */
+      contextFired: number[]
       /** An issue search ran in the session: a ticket created after it was checked for duplicates. */
       issuesSearched: boolean
+      /** The skills each model loop must load and has loaded, for the skill gate. */
+      skillGate: GateState
     }
   }
 }

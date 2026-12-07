@@ -5,20 +5,30 @@ import { expandHome } from '../policy/paths.ts'
 const MIN_TRIGGER_LENGTH = 4
 const PLUGIN_ROOT = '{pluginRoot}'
 
-/** The quoted strings of a description ("…" or « … ») and the long words of the name, in lower case. */
-function triggersOf(name: string, description: string): string[] {
-  const quoted = [...description.matchAll(/"([^"]+)"|«\s*([^»]+?)\s*»/g)].map(m => m[1] ?? m[2] ?? '')
-  return [...quoted, ...name.split('-')]
-    .map(trigger => trigger.toLowerCase().trim())
-    .filter(trigger => trigger.length >= MIN_TRIGGER_LENGTH)
+const asTriggers = (texts: readonly string[]): string[] =>
+  texts.map(trigger => trigger.toLowerCase().trim()).filter(trigger => trigger.length >= MIN_TRIGGER_LENGTH)
+
+/** The quoted strings of a description ("…" or « … »), in lower case. */
+function quotedOf(description: string): string[] {
+  return asTriggers([...description.matchAll(/"([^"]+)"|«\s*([^»]+?)\s*»/g)].map(m => m[1] ?? m[2] ?? ''))
 }
 
-/** A skill from its SKILL.md text; null without a frontmatter description. CRLF files read like LF ones. */
-export function parseSkill(name: string, text: string, namespace?: string): CatalogSkill | null {
+/**
+ * A skill from its SKILL.md text; null without a frontmatter description. CRLF files read like LF ones.
+ * `path`, when given, is where the text was read, for the skill gate to point to.
+ */
+export function parseSkill(name: string, text: string, namespace?: string, path?: string): CatalogSkill | null {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1]
   const description = frontmatter && /description:\s*([^\r\n]*)/.exec(frontmatter)?.[1]
   if (!description) return null
-  return { name, ...(namespace ? { namespace } : {}), triggers: triggersOf(name, description) }
+  const explicit = quotedOf(description)
+  return {
+    name,
+    ...(namespace ? { namespace } : {}),
+    triggers: [...explicit, ...asTriggers(name.split('-'))],
+    explicit,
+    ...(path ? { path } : {}),
+  }
 }
 
 /** One skill per name, the first source holding it winning: a project's own copy outranks the plugin's. */
