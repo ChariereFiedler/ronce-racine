@@ -6,7 +6,7 @@
 |---|---|
 | **Type** | Rule (path-scoped) |
 | **Scope (`paths`)** | `**/*.rs`, `**/*.ts`, `**/*.tsx`, `**/*.vue`, `**/*.py`, `**/*.go` |
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Artifact** | [`rules/minimal-code.md`](../../rules/minimal-code.md) |
 
 ## What it enforces
@@ -16,7 +16,7 @@ Before adding code, walk down a hierarchy and stop at the first level that meets
 1. **Is the need real?** No speculation (YAGNI) - code only what is asked or proven necessary.
 2. **Does the stdlib / language already do it?**
 3. **Does an already-installed dependency do it?** Check the manifest before adding a lib or reimplementing.
-4. **Does an existing component / module / function in the project do it?** Reuse before duplicating.
+4. **Does an existing component / module / function in the project do it?** Reuse before duplicating. A second case added to an existing mechanism means extracting the shared engine first, never copying the first case.
 5. **Otherwise, write the simplest solution** that covers exactly the case at hand.
 
 And a hard guardrail: **readability beats brevity**. Minimizing code is not minimizing lines. Cryptic one-liners, nested operator chains, and stripped-out intermediate names are failures, not wins.
@@ -53,6 +53,8 @@ const total = products.reduce((sum, v) => sum + v, 0);
 > Arbitration rule: if the shortest code is less clear than slightly longer code, choose the clearer one. The target is *less surface to maintain*, not *fewer characters*.
 
 ## Related
+
+- Companion rule: [`independent-review-before-ready`](independent-review-before-ready.md) - the review that measures duplication before a PR is announced.
 
 - Companion rule: [`clean-architecture-deps`](clean-architecture-deps.md) - reuse across layers instead of duplicating logic.
 - Companion rule: [`error-handling-discipline`](error-handling-discipline.md) - the simplest solution still handles failure explicitly.

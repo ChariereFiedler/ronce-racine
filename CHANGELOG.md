@@ -13,6 +13,25 @@ checks this file against the tags, the GitHub Releases and npm.
 
 ## [Unreleased]
 
+### Added
+- **`independent-review-before-ready` rule** (recommended on any git project):
+  before a PR/MR is announced ready to review or taken out of draft, a fresh
+  `code-reviewer` subagent reads the whole diff against the project's and the
+  owner's rules, its findings are handled, the project gate is run, and the
+  announcement carries the verdict and the gate output. The review covers
+  design (measured duplication, database access outside the repository, logic
+  in a migration, tables with no model, a production operation with no
+  runbook), not only security. It comes from a PR announced ready after a
+  production-safety check alone, where the owner found those defects in ten
+  minutes.
+
+### Changed
+- **`minimal-code` 1.1.0**: a second case added to an existing mechanism
+  extracts the shared engine first instead of copying the first case.
+- **`sql-migrations-discipline` 1.1.0**: a migration holds no business rule,
+  every new table has a model, and a backfill, conversion or purge of
+  production data ships with a runbook.
+
 ## [0.13.0] - 2026-12-07
 
 Minor, not patch: the marketplace gains six plugins. One rule stops being

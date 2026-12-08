@@ -3,6 +3,7 @@ clean-architecture-deps.md
 commits.md
 doc-code-parity.md
 error-handling-discipline.md
+independent-review-before-ready.md
 minimal-code.md
 no-raw-sql-interpolation.md
 pre-commit-secret-detection.md

@@ -28,7 +28,7 @@ remembering. A note in `CLAUDE.md` holds until the agent is in a hurry. Here eac
 constraint is placed where it cannot be skipped: a skill loads when your request
 calls for it, a rule is injected when the files in play match, and the mod
 refuses the tool call itself (an issue with no reproduction, a file read through
-the shell) before it runs. In total: 37 skills, 14 rules, a few hooks, two
+the shell) before it runs. In total: 37 skills, 15 rules, a few hooks, two
 agents and the mod, installed into any repository.
 
 It is one person's working setup. Take the parts you agree with; it is not a
@@ -239,7 +239,7 @@ working, in the order an app gets built. Every one is in
 Rules and hooks are in
 [`docs/rules-hooks-agents.md`](docs/rules-hooks-agents.md).
 
-## Fourteen rules that are always on
+## Fifteen rules that are always on
 
 Skills load when your request calls for them. Rules need no request: each one
 is a Markdown file whose header lists the files it applies to, and Claude Code
@@ -254,7 +254,7 @@ flowchart LR
     D["user.spec.ts"] --> R4["test-discipline"]
     E["README.md and the docs folder"] --> R5["doc-code-parity"]
     F["docs/postmortems/p0.md"] --> R6["detection-gap-protocol"]
-    G["any commit, no path filter"] --> R7["commits<br/>pre-commit-secret-detection"]
+    G["any commit, no path filter"] --> R7["commits<br/>pre-commit-secret-detection<br/>independent-review-before-ready"]
     H["any reply in French, no path filter"] --> R8["no-frenchified-jargon"]
 ```
 
@@ -264,7 +264,7 @@ flowchart LR
 | Code that stays readable | `minimal-code`, `error-handling-discipline`, `clean-architecture-deps` | speculative code, swallowed errors, business logic leaking into handlers |
 | Data | `sql-migrations-discipline` | a migration edited after it shipped, or one that cannot be replayed |
 | Interfaces | `subscription-cleanup`, `ui-states-complete` | listeners and timers with no teardown, a screen that shows nothing while loading or failing |
-| Proof and memory | `test-discipline`, `doc-code-parity`, `detection-gap-protocol`, `commits` | tests never seen failing, a documented command that no longer matches the code, a P0 treated as a mere bug, a history nobody can scan |
+| Proof and memory | `test-discipline`, `doc-code-parity`, `detection-gap-protocol`, `commits`, `independent-review-before-ready` | tests never seen failing, a documented command that no longer matches the code, a P0 treated as a mere bug, a history nobody can scan, a PR announced ready after the author's own check only |
 | Replies (opt-in) | `no-frenchified-jargon` | a technical term translated into a French word nobody can grep (a stub renamed in French); installed only with `--all` or `--pick rule:no-frenchified-jargon.md` |
 
 Each rule's scope and its reason are in
@@ -463,7 +463,7 @@ What that costs and what else it caught:
 ## Docs
 
 - [`docs/catalog.md`](docs/catalog.md): every skill, grouped by intention
-- [`docs/rules-hooks-agents.md`](docs/rules-hooks-agents.md): the 14 rules, the hooks, the agents
+- [`docs/rules-hooks-agents.md`](docs/rules-hooks-agents.md): the 15 rules, the hooks, the agents
 - [`docs/the-ronce-mod.md`](docs/the-ronce-mod.md): the mod's keys, defaults, checks and install
 - [`docs/ticket-form.md`](docs/ticket-form.md): the ticket form and its limits
 - [`docs/adopting-a-repo.md`](docs/adopting-a-repo.md) and [`docs/distribution-model.md`](docs/distribution-model.md): how it gets into a repository

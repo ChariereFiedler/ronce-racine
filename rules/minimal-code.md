@@ -6,9 +6,9 @@ paths:
   - "**/*.vue"
   - "**/*.py"
   - "**/*.go"
-version: 1.0.0
+version: 1.1.0
 metadata:
-  last-reviewed: 2026-06-19
+  last-reviewed: 2026-12-08
 ---
 
 # Less code, not fewer lines
@@ -18,7 +18,7 @@ The best code is the code you don't write. Before adding code, go down the hiera
 1. **Is the need real?** No speculation (YAGNI). Only code what is asked for or proven necessary.
 2. **Does the stdlib / the language already do it?** (iterators, native collection methods, framework helpers.)
 3. **Does an already-installed dependency do it?** Check the manifest (`Cargo.toml`, `package.json`, `go.mod`…) before adding a lib or reimplementing.
-4. **Does a component / module / function already in the project do it?** Reuse before duplicating.
+4. **Does a component / module / function already in the project do it?** Reuse before duplicating. When the change adds a second case to an existing mechanism, **extract the shared engine first** and put both cases on top of it; never copy the first case.
 5. **Otherwise, write the simplest solution** that covers the case - and only that case.
 
 ## Guardrail: readability > brevity
