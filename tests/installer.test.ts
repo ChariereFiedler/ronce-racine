@@ -123,6 +123,12 @@ test("the rule for French replies is offered, never pre-selected", () => {
   contains(readLock(everything).installed.join("\n"), RULE, "--all must still offer it");
 });
 
+test("the pre-announcement review rule is pre-selected on a git repository", () => {
+  const repo = freshRepo("review-default");
+  cli(["install.ts", "install", repo, "--yes"]);
+  contains(readLock(repo).installed.join("\n"), "rule:independent-review-before-ready.md", "--yes must install the review rule");
+});
+
 test("check reports staleness when the recorded hash no longer matches", () => {
   const repo = freshRepo("lock-stale");
   cli(["install.ts", "install", repo, "--yes"]);
