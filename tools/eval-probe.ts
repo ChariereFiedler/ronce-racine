@@ -265,7 +265,7 @@ function matchingPath(pattern: string): string | null {
     return null;
   }
   for (const candidate of expandPattern(pattern)) {
-    if (!candidate || candidate.startsWith("/") || candidate.includes("..")) continue;
+    if (!candidate || candidate.startsWith("/") || candidate.includes("..")) continue; // portability:allow regex-expanded POSIX strings, not OS paths
     const paths = candidate.endsWith("/")
       ? [candidate + PROBE_FILE]
       : [candidate, `${candidate}/${PROBE_FILE}`, `${candidate}.md`];

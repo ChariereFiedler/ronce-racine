@@ -47,6 +47,15 @@ checks this file against the tags, the GitHub Releases and npm.
   macOS too, all harmless: a bare name's parent is `.` (it was the name minus
   its last character), a trailing `/` of `HOME` is dropped when expanding `~/`,
   and an empty `HOME` counts as unset; `~\` expands only under a Windows home.
+- **The mod's tests ran on Linux only.** Its engine tests failed on any Windows
+  machine (their doubles matched `/repo` while the engine resolves it to
+  `C:\repo`), and CI never saw it. The doubles compare POSIX forms, and the
+  Windows job now runs `tests/ronce`, `claude plugin validate mods/ronce` and
+  `claude plugin test mods/ronce`. The portability gate sweeps the mod's tree
+  and forbids a cut at the last `/` alone, an absolute-path test on `/` alone,
+  a prefix test against `` `${dir}/` `` in shipped code, and `HOME` read
+  without a fallback; every rule now carries an example it must flag and one
+  it must let through, checked on each run.
 
 ## [0.13.0] - 2026-12-07
 
