@@ -1,5 +1,5 @@
 import type { CatalogSkill } from '../../types'
-import { expandHome } from '../policy/paths.ts'
+import { expandHome, isAbsolutePath } from '../policy/paths.ts'
 
 /** Shorter triggers match too much incidental vocabulary to mean anything. */
 const MIN_TRIGGER_LENGTH = 4
@@ -63,5 +63,5 @@ export function catalogText(names: readonly string[]): string {
 export function catalogDir(dir: string, pluginRoot: string, repoRoot: string, home: string | undefined): string {
   if (dir.startsWith(PLUGIN_ROOT)) return `${pluginRoot}${dir.slice(PLUGIN_ROOT.length)}`
   const expanded = expandHome(dir, home)
-  return expanded.startsWith('/') ? expanded : `${repoRoot}/${expanded}`
+  return isAbsolutePath(expanded) ? expanded : `${repoRoot}/${expanded}`
 }

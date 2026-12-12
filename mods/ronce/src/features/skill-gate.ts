@@ -188,7 +188,7 @@ export function isProducingCall(call: RawCall): boolean {
 /** A path compared as a path: separators unified, `.` and `..` resolved, a Windows drive in lower case. */
 export function normalizePath(path: string): string {
   const parts: string[] = []
-  for (const part of path.replace(/\\/g, '/').split('/')) {
+  for (const part of path.replace(/\\/g, '/').split('/')) { // portability:allow separators unified first
     if (part === '..' && parts.length > 1) parts.pop()
     else if (part !== '.' && part !== '..' && !(part === '' && parts.length > 0)) parts.push(part)
   }
