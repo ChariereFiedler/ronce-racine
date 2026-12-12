@@ -32,6 +32,22 @@ checks this file against the tags, the GitHub Releases and npm.
   every new table has a model, and a backfill, conversion or purge of
   production data ships with a runbook.
 
+### Fixed
+- **`ronce` mod 0.8.1: Windows paths.** Its path helpers assumed POSIX paths,
+  while on Windows the engine hands over `C:\...` paths, git prints `C:/...`,
+  and only `USERPROFILE` is set, not `HOME`. Five effects: `~/` stayed literal,
+  so full outputs and telemetry were written under a `~` folder of every
+  project; the policy lookup split the working directory on `/` alone, found no
+  candidate, and ignored the project's `.claude/ronce.json`; the on-edit checks
+  never ran, the edited `C:\repo\...` file never starting with git's `C:/repo/`;
+  an absolute `C:\...` path was joined to a base; and `parentDir` cut one
+  character at a time. The home falls back to `USERPROFILE`, the helpers take
+  both separators and drive roots, and "is under the root" is asked of one
+  helper (`relativeUnder`) instead of a string prefix. Visible on Linux and
+  macOS too, all harmless: a bare name's parent is `.` (it was the name minus
+  its last character), a trailing `/` of `HOME` is dropped when expanding `~/`,
+  and an empty `HOME` counts as unset; `~\` expands only under a Windows home.
+
 ## [0.13.0] - 2026-12-07
 
 Minor, not patch: the marketplace gains six plugins. One rule stops being
