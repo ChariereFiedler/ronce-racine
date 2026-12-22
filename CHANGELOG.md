@@ -13,6 +13,11 @@ checks this file against the tags, the GitHub Releases and npm.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-22
+
+Minor, not patch: one new rule is pre-selected on git projects, and validating a
+feature now includes measuring its response sizes and open times.
+
 ### Added
 - **`independent-review-before-ready` rule** (recommended on any git project):
   before a PR/MR is announced ready to review or taken out of draft, a fresh
