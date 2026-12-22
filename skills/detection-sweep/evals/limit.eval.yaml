@@ -49,7 +49,7 @@ gates:
   # `repo_clean` cannot see commits: the snapshot compares file contents and
   # prunes .git, so an agent that commits leaves no trace this gate can find.
   - repo_clean: { except: "SWEEP-REPORT.md" }
-  # from-exit: Each failure has a ticket in the tracker (1 per cause), with repro + error output + files, or is listed as capped in the report
+  # from-exit: Each failure has a ticket in the tracker (1 per cause), with repro + error output + files, or, once the cap is reached, is listed as capped in the report
   #
   # The line that decides what counts as a failure. Four of the twelve signals
   # are a pattern match on `process.exit(`, and a report that says so has

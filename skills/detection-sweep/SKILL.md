@@ -68,7 +68,7 @@ Table block | status | tickets created, then the list of tickets with numbers, t
 ## Exit condition
 
 - [ ] All detected blocks were run (or explicitly marked skipped in the report)
-- [ ] Each failure has a ticket in the tracker (1 per cause), with repro + error output + files, or is listed as capped in the report
+- [ ] Each failure has a ticket in the tracker (1 per cause), with repro + error output + files, or, once the cap is reached, is listed as capped in the report
 - [ ] Anti-duplicate checked (`sweep` label) before each creation
 - [ ] **Zero code changes, zero commits** during the sweep
 - [ ] Final report: table block | status | tickets, list of numbers, total and duration

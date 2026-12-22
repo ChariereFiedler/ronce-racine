@@ -35,7 +35,7 @@ For the always-on rules and the hooks, see the README, which lists both in full.
 |---|---|
 | `writing-robust-tests` | tests you have seen fail before they pass, with no hard waits and no fragile locators |
 | `validating-features-end-to-end` | exercises the feature for real and pastes the evidence, instead of "the unit tests are green" |
-| `adversarial-feature-challenge` | attacks a finished feature from several personas; finding nothing only counts once every persona and layer is covered |
+| `adversarial-feature-challenge` | attacks a finished feature from several personas; finding nothing only counts after at least 2 personas and every layer |
 | `visual-regression-check` | looks at the actual rendering on desktop and mobile before the commit |
 
 ## Fixing a bug

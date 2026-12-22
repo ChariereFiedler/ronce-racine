@@ -39,7 +39,7 @@ Full step-by-step protocol → [`SKILL.md`](SKILL.md).
 
 ### Red flags that mean STOP
 
-An Edit/Write on a code file, a `git commit`, or a "recommendation" with no ticket number against it - any of these means the sweep has drifted out of detection.
+An Edit/Write on a code file, a `git commit`, or a "recommendation" with no ticket number against it (causes listed as capped excepted) - any of these means the sweep has drifted out of detection.
 
 ## Worked example
 

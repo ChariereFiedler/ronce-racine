@@ -19,7 +19,7 @@ metadata:
 
 ## Principle
 
-- **You try to break, not to validate.** 0 bugs after one persona says little: switch persona and angle. 0 bugs once every persona and layer of the exit condition is covered is a valid result - report what was attacked, never inflate a trifle into a flaw to have something to show
+- **You try to break, not to validate.** 0 bugs after one persona says little: switch persona and angle. 0 bugs once the exit condition is met (at least 2 personas, one non-technical, every layer walked or waived) is a valid result - report what was attacked, never inflate a trifle into a flaw to have something to show
 - **Proof mandatory**: every flaw = a documented reproduction (steps + curl/SQL/screenshot output), no offhand claims
 - The natural reflex covers backend security and edge cases well; **the systematically forgotten angles are UX, accessibility and non-technical personas** - hence the checklist
 

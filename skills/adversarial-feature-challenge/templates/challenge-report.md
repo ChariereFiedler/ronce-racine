@@ -39,4 +39,4 @@
 | | | | | |
 
 ## Verdict
-<blocking / improvement required / green-light> - if 0 flaws: the challenge was insufficient, start over with another persona.
+<blocking / improvement required / green-light> - if 0 flaws: valid only once the exit condition is met; list the personas and layers attacked.

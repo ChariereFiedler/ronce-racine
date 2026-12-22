@@ -38,7 +38,8 @@ checks this file against the tags, the GitHub Releases and npm.
 
 ### Fixed
 - **`qa-tester` agent** can edit files: it was told to write tests and add
-  missing `data-testid`s with read-only file tools.
+  missing `data-testid`s with read-only file tools. Its edits are limited to
+  tests, page objects, fixtures and `data-testid`s.
 - **`detection-sweep` 1.0.5**: a cause listed as capped satisfies the exit
   condition, which contradicted the creation cap.
 - **`audit-report` 1.0.3**: priorities match the domain grids, and Frontend

@@ -51,7 +51,7 @@ The sub-sections below give the shape of the scoring model and processing rules;
 
 ### Prioritization
 
-MUST covers e.g. security score 0-1, hard-coded secrets (immediate MUST), no tests in CI, no tested backup, no production monitoring, GDPR score 0-1. SHOULD covers e.g. coverage < 50%, no ADR, no input validation, CI pipeline > 15 min. COULD covers e.g. no chaos testing, no DORA metrics, no data catalog, no FinOps.
+MUST covers e.g. security score 0-1, hard-coded secrets (immediate MUST), no tests in CI, no tested backup, no production monitoring, GDPR score 0-1, no input validation, coverage < 50%. SHOULD covers e.g. no ADR, CI pipeline > 15 min, no DORA metrics, no data catalog, no FinOps. COULD covers e.g. no chaos testing. The domain grids set the criticality; security and GDPR scores of 0-1 are always MUST.
 
 ### Template
 
