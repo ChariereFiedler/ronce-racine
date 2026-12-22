@@ -26,7 +26,7 @@ The project's own budgets win. Failing those, these defaults:
 
 | Measure | Default budget | It is a finding when |
 |---|---|---|
-| One API response, decoded body | 500 KB | above the budget |
+| One API response or server-rendered document, decoded body | 500 KB | above the budget |
 | A list endpoint | server-side limit with a capped page size, filter and sort executed by the query | the route can return every row, **whatever its size on the test data** |
 | Cold open, fresh context, production build | 2 s to network idle | above the budget |
 | In-app navigation to the screen, or switching entity | 500 ms to the screen's ready state | above the budget |
