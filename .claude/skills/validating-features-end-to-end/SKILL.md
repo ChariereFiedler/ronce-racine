@@ -3,7 +3,7 @@ name: validating-features-end-to-end
 description: Use when a feature is just implemented and tests pass, before closing a ticket or announcing it done - "is it good?", "does it work?", "ready to close the ticket?", "c'est bon ?", "est-ce que ça marche ?", "je peux fermer le ticket ?", green unit tests as only evidence.
 version: 1.1.0
 metadata:
-  last-reviewed: 2026-11-20
+  last-reviewed: 2026-12-22
   category: feature
 ---
 

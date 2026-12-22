@@ -48,8 +48,9 @@ For every screen and every API route the change touches:
    query parameters executed by the query, or applied after loading everything?
 3. **Volume**: the row count on the test data, and the production count when it
    is known (or a realistic seed). State the extrapolation: rows × bytes per row.
-4. **Cold open**: a fresh browser context (no cache, no storage, no service
-   worker), navigate to the screen, time to network idle, total bytes fetched.
+4. **Cold open**: a fresh browser context (no cache, no service worker, no
+   storage except the session), navigate to the screen, time to network idle,
+   total bytes fetched.
 5. **In-app navigation**: from an already-open screen, the action a user takes
    to reach the touched screen (a link, a tab, an entity switcher), timed to the
    screen's ready marker.
@@ -63,51 +64,107 @@ For every screen and every API route the change touches:
 ## Method: a headless probe
 
 Write the probe **outside the working tree** (a temp directory): a validation
-must not change what it validates. It needs Playwright where the project already
-has it; otherwise use the project's E2E runner the same way.
+must not change what it validates. **Run it from the root of the project** that
+has Playwright (`playwright` or `@playwright/test`), which is where it is
+resolved from; otherwise use the project's E2E runner the same way.
 
 ```js
-// probe.mjs - node probe.mjs <url> [<click-selector> <ready-selector>]
-import { chromium } from 'playwright'
+// probe.mjs - node <temp-dir>/probe.mjs <url> [<click-selector> <ready-selector>]
+// STORAGE_STATE=<file>: a saved Playwright session, for a screen behind a login
+import { createRequire } from 'node:module'
 
 const BUDGET_BYTES = 500 * 1024
+const QUIET_MS = 500
+const SETTLE_LIMIT_MS = 15_000
+const POLL_MS = 50
 const [url, clickSelector, readySelector] = process.argv.slice(2)
 
-const browser = await chromium.launch()
-const context = await browser.newContext() // fresh: no cache, no storage
+const projectRequire = createRequire(process.cwd() + '/package.json')
+const loadPlaywright = () => {
+  try { return projectRequire('playwright') } catch { return projectRequire('@playwright/test') }
+}
+
+const browser = await loadPlaywright().chromium.launch()
+// Fresh context: no cache, no service worker, no storage but the session.
+const context = await browser.newContext({ storageState: process.env.STORAGE_STATE })
 const page = await context.newPage()
+
 const calls = []
+const inFlight = new Set()
+let lastActivity = Date.now()
+const isApi = (request) => ['fetch', 'xhr'].includes(request.resourceType())
+const label = (request) => request.method() + ' ' + request.url()
+
+page.on('request', (request) => {
+  if (request.resourceType() === 'eventsource') return // stays open by design
+  inFlight.add(request)
+  lastActivity = Date.now()
+})
+page.on('requestfailed', (request) => {
+  if (isApi(request)) calls.push({ status: 'FAILED', route: label(request) })
+  inFlight.delete(request)
+  lastActivity = Date.now()
+})
 page.on('requestfinished', async (request) => {
-  if (!['fetch', 'xhr'].includes(request.resourceType())) return
-  const response = await request.response()
-  const body = await response.body().catch(() => Buffer.alloc(0))
-  calls.push({ route: request.method() + ' ' + request.url(), status: response.status(),
-    bytes: body.length, ms: Math.round(request.timing().responseEnd) })
+  lastActivity = Date.now()
+  if (isApi(request)) {
+    const response = await request.response()
+    const body = await response.body().catch(() => null)
+    calls.push({ status: response.status(), route: label(request), bytes: body?.length,
+      ms: Math.round(request.timing().responseEnd) })
+  }
+  inFlight.delete(request) // only once the size is recorded
 })
 
+// Playwright's own `networkidle` returns at once after a client-side navigation.
+async function settle() {
+  const limit = Date.now() + SETTLE_LIMIT_MS
+  while (inFlight.size > 0 || Date.now() - lastActivity < QUIET_MS) {
+    if (Date.now() > limit) {
+      console.log('NOT SETTLED, still pending:', [...inFlight].map(label).join(', ') || 'constant traffic')
+      return
+    }
+    await page.waitForTimeout(POLL_MS)
+  }
+}
+
 const coldStart = Date.now()
-await page.goto(url, { waitUntil: 'networkidle' })
-console.log('cold open to network idle:', Date.now() - coldStart, 'ms')
+await page.goto(url)
+await settle()
+console.log('cold open to last response:', lastActivity - coldStart, 'ms, landed on', page.url())
 
 if (clickSelector) {
+  if (await page.locator(readySelector).count() > 0) {
+    throw new Error('ready-selector already matches before the click: use one only the target screen has')
+  }
   const navStart = Date.now()
   await page.click(clickSelector)
   await page.locator(readySelector).waitFor()
-  await page.waitForLoadState('networkidle')
   console.log('in-app navigation to ready:', Date.now() - navStart, 'ms')
+  await settle()
+  console.log('in-app navigation to last response:', lastActivity - navStart, 'ms')
 }
 
-for (const call of calls) {
-  const flag = call.bytes > BUDGET_BYTES ? '  OVER BUDGET' : ''
-  console.log(call.status, call.route, call.bytes, 'bytes', call.ms, 'ms' + flag)
+for (const { status, route, bytes, ms } of calls) {
+  const size = bytes === undefined ? 'size UNREAD' : `${bytes} bytes ${ms} ms`
+  console.log(status, route, size + (bytes > BUDGET_BYTES ? '  OVER BUDGET' : ''))
 }
 await browser.close()
 ```
 
+- **Check the landing URL.** Without a session, a protected screen redirects to
+  the login page, whose small responses all pass. Save a session with
+  Playwright's `context.storageState({ path })`, outside the working tree, and
+  delete the file afterwards: it holds credentials.
+- **The ready selector belongs to the target only**: when switching entity, the
+  detail container already matches, so select on the target's id or title.
+- `UNREAD`, `FAILED` and `NOT SETTLED` are gaps to report, never a pass.
+
 A single route, no browser:
 `curl -s -o /dev/null -H 'Accept-Encoding: identity' -w '%{size_download} bytes %{time_total}s\n' <url>`.
 With Playwright MCP, `browser_network_requests` lists the calls a screen made;
-size each API call by replaying it with the `curl` above.
+size each `GET` by replaying it with the `curl` above and the session's
+credentials. Never replay a call that writes: take its size from the probe.
 
 ## Reading the numbers honestly
 

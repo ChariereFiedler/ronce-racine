@@ -5,7 +5,7 @@ SKILL.md is the procedure an agent has to follow. No pointer is left in
 the skill, because in a repository where it is installed this file is
 not there and the pointer would dangle.
 
-- 1.1.0 (2026-11-20) - the capture pass also records the network: step 3
+- 1.1.0 (2026-12-22) - the capture pass also records the network: step 3
   lists each surface's requests (`browser_network_requests`) with the size of
   each API call and the settle time, the verdict template gains a `Requests:`
   line, a trap row and an exit line. The budgets and their reading stay in

@@ -3,7 +3,7 @@ name: visual-regression-check
 description: Use when a UI change is about to be committed and its real rendering needs checking on desktop and mobile - "does it render well?", "does it display correctly?", "ça rend bien ?", "est-ce que ça s'affiche bien ?", suspected visual regression, layout/restyle changed, green tests but the rendering never seen.
 version: 1.1.0
 metadata:
-  last-reviewed: 2026-11-20
+  last-reviewed: 2026-12-22
   category: frontend
 ---
 
