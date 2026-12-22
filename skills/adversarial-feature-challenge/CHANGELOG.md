@@ -5,6 +5,11 @@ SKILL.md is the procedure an agent has to follow. No pointer is left in
 the skill, because in a repository where it is installed this file is
 not there and the pointer would dangle.
 
+- 1.2.0 (2026-12-22) - finding nothing is a valid result once the exit condition
+  is covered. "0 bugs = a bad challenge, start over" contradicted that exit
+  condition (2 personas, every layer), had no stopping point, and rewarded
+  inflating trifles into flaws. The persona switch and the proof stay mandatory.
+
 - 1.1.2 (2026-09-04) - the challenge report now has a destination the agent can
   write to. The protocol and the exit condition both named
   `templates/challenge-report.md` as the place to document each flaw, which is a

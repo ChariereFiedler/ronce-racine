@@ -47,7 +47,7 @@ npx tsx scripts/precommit-scan.ts        # scans git diff --cached
 npx tsx scripts/precommit-scan.ts --all  # also scans the unstaged tree
 ```
 
-It uses gitleaks when installed and falls back to a regex otherwise, flags staged sensitive files, and reports debug leftovers. It is read-only and exits 1 on a secret or sensitive file (debug hits are non-blocking, left to human judgment). It can be wired as a hook - see [`hooks/`](../../hooks/).
+It uses gitleaks when installed and falls back to a regex otherwise, flags staged sensitive files, and reports debug leftovers. It is read-only and exits 1 on a secret or sensitive file (debug hits are non-blocking, left to human judgment). It can be wired as a hook - see [`hooks/`](../../hooks/). After changing it, run its test: `npx tsx scripts/precommit-scan.test.ts` (also part of `npm test`).
 
 ## Worked example
 

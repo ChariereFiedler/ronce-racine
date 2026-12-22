@@ -47,6 +47,21 @@ checks this file against the tags, the GitHub Releases and npm.
   Cause: a delivery green on tests, typecheck, lint and screenshots shipped a
   list endpoint returning every row of a large table, and the owner found the
   slowness by using the screen.
+- **`adversarial-feature-challenge` 1.2.0**: finding nothing is a valid result
+  once the personas and layers of its exit condition are covered.
+- Five skills no longer load their script's maintainer test procedure; it lives
+  in each README.
+
+### Fixed
+- **`qa-tester` agent** can edit files: it was told to write tests and add
+  missing `data-testid`s with read-only file tools. Its edits are limited to
+  tests, page objects, fixtures and `data-testid`s.
+- **`detection-sweep` 1.0.5**: a cause listed as capped satisfies the exit
+  condition, which contradicted the creation cap.
+- **`audit-report` 1.0.3**: priorities match the domain grids, and Frontend
+  Performance appears in the radar and the score table.
+- **`audit-ci-cd` 1.0.2**: the exit condition no longer asks for a weighted
+  score the skill does not compute.
 
 ## [0.13.0] - 2026-12-07
 

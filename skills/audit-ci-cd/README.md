@@ -13,7 +13,7 @@
 
 `audit-ci-cd` is one domain audit in a family of maturity audits. It takes a repository and produces a structured assessment of how the team ships software: how the CI pipeline is built, how code reaches production, how fast and how safely that happens, and how the delivery chain is secured.
 
-The domain is broken into **10 questions** (`ci-01` … `ci-10`) across 6 sections. Each question carries a criticality (`must` / `should` / `could`), a set of bash commands that gather objective evidence, an explicit checklist, and a 0-4 level rubric. The skill runs the commands, reads the pipeline files, scores each question with a confidence level, and emits a report with an overall (optionally weighted) score.
+The domain is broken into **10 questions** (`ci-01` … `ci-10`) across 6 sections. Each question carries a criticality (`must` / `should` / `could`), a set of bash commands that gather objective evidence, an explicit checklist, and a 0-4 level rubric. The skill runs the commands, reads the pipeline files, scores each question with a confidence level, and emits a report with an overall score.
 
 ## Why it exists
 
@@ -21,7 +21,7 @@ CI/CD maturity is easy to assert and hard to prove. "We have a pipeline" says no
 
 - **Objective first** - every question starts from commands (`git log`, `grep` over workflow files, `ls` of IaC directories), so a score is anchored to what is actually in the repo.
 - **Honest about confidence** - DORA metrics in particular (`ci-03`/`ci-04`/`ci-05`) often can't be settled from the repo alone. The skill marks those `low` confidence and lists them as non-auditable rather than inventing a number.
-- **Prioritized** - criticality weighting means a missing rollback procedure (`must`) outranks a missing SBOM (`could`) in the recommendations.
+- **Prioritized** - criticality ranks the recommendations, not the score: a missing rollback procedure (`must`) outranks a missing SBOM (`could`).
 
 ## When it triggers
 
@@ -31,7 +31,7 @@ For a **full multi-domain** project audit, use [`audit-industrialisation`](../au
 
 ## How it works
 
-The audit starts objective: it detects and reads the CI pipeline files, then for each of the 10 questions (`ci-01` … `ci-10`) runs the verification commands from the matching `reference/` grid and inspects deployment configs and `package.json` scripts. Each question gets a level 0-4 with a confidence tag (high / medium / low) or N/A when the profile makes it irrelevant. DORA metrics (`ci-03`/`ci-04`/`ci-05`) are typically low-confidence and flagged non-auditable rather than guessed. Scores are averaged (and optionally criticality-weighted, `must`=3 / `should`=2 / `could`=1) and emitted through the standard report format with prioritized recommendations.
+The audit starts objective: it detects and reads the CI pipeline files, then for each of the 10 questions (`ci-01` … `ci-10`) runs the verification commands from the matching `reference/` grid and inspects deployment configs and `package.json` scripts. Each question gets a level 0-4 with a confidence tag (high / medium / low) or N/A when the profile makes it irrelevant. DORA metrics (`ci-03`/`ci-04`/`ci-05`) are typically low-confidence and flagged non-auditable rather than guessed. Scores are averaged and emitted through the standard report format with prioritized recommendations.
 
 Full step-by-step protocol, section grids, and output format → [`SKILL.md`](SKILL.md).
 
@@ -44,7 +44,7 @@ Full step-by-step protocol, section grids, and output format → [`SKILL.md`](SK
 3. **ci-02** - a `deploy` job runs `helm upgrade` with a rolling update, gated on a manual approval. No canary. Level **2**, confidence **high**.
 4. **ci-09** - `grep` over `docs/`, `scripts/`, and the workflow finds no rollback procedure and no health-check-driven auto-revert. Level **1**, confidence **medium**. Because `ci-09` is a `must`, this drives the top recommendation.
 5. **ci-03/04/05** - `git tag`/`git log` show weekly tags, but change failure rate can't be derived from the repo. Levels tentative, confidence **low**, listed under non-auditable items ("requires CI dashboard access").
-6. **Report** - weighted overall score, with `[MUST] Document and automate a one-command rollback for acme-app` first in the recommendations.
+6. **Report** - overall score, with `[MUST] Document and automate a one-command rollback for acme-app` first in the recommendations.
 
 ## Related artifacts
 

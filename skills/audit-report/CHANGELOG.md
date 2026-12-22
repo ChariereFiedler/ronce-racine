@@ -5,6 +5,12 @@ SKILL.md is the procedure an agent has to follow. No pointer is left in
 the skill, because in a repository where it is installed this file is
 not there and the pointer would dangle.
 
+- 1.0.3 (2026-12-22) - priorities aligned with the domain grids: input validation
+  and coverage are MUST (QU-01, QA-01), DORA metrics, data catalog and FinOps
+  are SHOULD (QA-14, DG-02, FI-01). The grids now explicitly set the priority,
+  except security and GDPR scores of 0-1, always MUST. Frontend Performance, the eighth domain, added to the radar and
+  the score table
+
 - 1.0.2 (2026-09-04) - the exit condition no longer asks for a notation the skill
   never defines. It demanded an "impact projection `(XX-01: current→projected)`"
   whose notation appears nowhere else in the skill directory: no column in the

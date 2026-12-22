@@ -1,9 +1,9 @@
 ---
 name: frontend-spec-call-site-audit
 description: Use BEFORE writing any frontend feature ticket or spec - new page, new component, new dashboard section, "add an X page", "ajoute une page X". Use when drafting acceptance criteria for a UI change in an existing app.
-version: 1.0.3
+version: 1.0.4
 metadata:
-  last-reviewed: 2026-08-08
+  last-reviewed: 2026-12-22
   category: frontend
 ---
 
@@ -69,8 +69,6 @@ A scenario like "I click the card → I see the detail" says nothing about the s
 - [ ] No acceptance criteria drafted before the audit
 
 ## Tooling
-
-- Test procedure: `scripts/audit-entry-points.test.ts` - deterministic behavioral test of the script (positive + negative fixture). Run `npx tsx scripts/audit-entry-points.test.ts` from the canonical repo after any change to the script (also picked up by `npm test`). Not distributed to target repos.
 
 - `scripts/audit-entry-points.ts <ComponentName|-> <route|-> [rootDir]` - pre-fills the audit: call sites, incoming links to the route, navigation files (sidebar/header/menu) to check
 - `templates/ticket-frontend.md` - ticket skeleton with the blocking audit section

@@ -30,7 +30,7 @@ Use `frontend-spec-call-site-audit` instead when specifying a *new* feature rath
 
 ## How it works
 
-The approach is a mandatory-order checklist that makes the call-site sweep - not the typecheck - the authority. You run [`scripts/sweep-call-sites.ts`](scripts/sweep-call-sites.ts) first (zero-dependency; finds every casing, dynamic usage, object spread, and stories/mocks, and flags suspicious wrappers as first-class call sites), migrate each site until the old name greps to zero among consumers, then verify with a silent-contract check, wrapper/adapter mount tests, and a validation run. Paste the [migration checklist](templates/migration-checklist.md) into the MR with each call site's status.
+The approach is a mandatory-order checklist that makes the call-site sweep - not the typecheck - the authority. You run [`scripts/sweep-call-sites.ts`](scripts/sweep-call-sites.ts) first (zero-dependency; finds every casing, dynamic usage, object spread, and stories/mocks, and flags suspicious wrappers as first-class call sites), migrate each site until the old name greps to zero among consumers, then verify with a silent-contract check, wrapper/adapter mount tests, and a validation run. Paste the [migration checklist](templates/migration-checklist.md) into the MR with each call site's status. After changing the script, run its test: `npx tsx scripts/sweep-call-sites.test.ts` (also part of `npm test`).
 
 Full step-by-step protocol → [`SKILL.md`](SKILL.md).
 
