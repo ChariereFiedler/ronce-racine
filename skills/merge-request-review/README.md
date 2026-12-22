@@ -38,7 +38,7 @@ Use a sibling instead when the work is **your own**: [`commit-readiness-review`]
 
 ## How it works
 
-Gather the real inputs - the full diff (`git diff <remote>/<target>...<remote>/<source>`, not the forge summary), the CI status job by job, the linked ticket, the repo conventions - then read the whole diff before working a fixed checklist that hunts for the leaks CI stays silent on: debug leftovers, hard-coded waits, breaking contract changes, sensitive files, disabled tests, out-of-scope changes. The review closes on an explicit verdict, and no blocking point may remain when approving.
+Gather the real inputs - the full diff (`git diff <remote>/<target>...<remote>/<source>`, not the forge summary), the CI status job by job, the linked ticket, the repo conventions - then read the whole diff before working a fixed checklist that hunts for the leaks CI stays silent on: debug leftovers, hard-coded waits, breaking contract changes, unbounded list endpoints and widgets that download a whole collection (with the measured response sizes and open times asked for when a UI/API change lacks them), sensitive files, disabled tests, out-of-scope changes. The review closes on an explicit verdict, and no blocking point may remain when approving.
 
 Full step-by-step protocol → [`SKILL.md`](SKILL.md).
 

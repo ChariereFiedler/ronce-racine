@@ -23,7 +23,7 @@ For the always-on rules and the hooks, see the README, which lists both in full.
 | Skill | Why you would want it |
 |---|---|
 | `ddd-backend-implementation` | keeps validation, business logic and I/O in the layer that owns them |
-| `frontend-fullstack-implementation` | structures types, state, logic and UI, and refuses to ship without loading/error/empty/success states |
+| `frontend-fullstack-implementation` | structures types, state, logic and UI, refuses to ship without loading/error/empty/success states, and keeps lists paged on the server |
 | `design-system-component-lifecycle` | extends the design system instead of adding the fourth one-off variant of the same button |
 | `api-contract-versioning` | turns a field rename into a migration path rather than a break for the consumers |
 | `database-schema-evolution` | plans a risky or zero-downtime schema change before running it |
@@ -34,7 +34,7 @@ For the always-on rules and the hooks, see the README, which lists both in full.
 | Skill | Why you would want it |
 |---|---|
 | `writing-robust-tests` | tests you have seen fail before they pass, with no hard waits and no fragile locators |
-| `validating-features-end-to-end` | exercises the feature for real and pastes the evidence, instead of "the unit tests are green" |
+| `validating-features-end-to-end` | exercises the feature for real and pastes the evidence - response sizes and open times included - instead of "the unit tests are green" |
 | `adversarial-feature-challenge` | attacks a finished feature from several personas; finding nothing only counts after at least 2 personas and every layer |
 | `visual-regression-check` | looks at the actual rendering on desktop and mobile before the commit |
 

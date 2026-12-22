@@ -31,6 +31,22 @@ checks this file against the tags, the GitHub Releases and npm.
 - **`sql-migrations-discipline` 1.1.0**: a migration holds no business rule,
   every new table has a model, and a backfill, conversion or purge of
   production data ships with a runbook.
+- **Performance budget measured before "done".** `validating-features-end-to-end`
+  1.1.0 now measures, for every touched screen and route, the decoded size of
+  each API response with its row count, flags any list endpoint without a
+  server-side bound (even on small test data), times cold open in a fresh
+  context and in-app navigation with the method, and lists the requests of
+  secondary widgets; an over-budget response or an unbounded list is a gap, not
+  "ready". Budgets, a headless probe and the reading rules live in its
+  `reference/performance-budget.md`, the single source.
+  `frontend-fullstack-implementation` 1.2.0 makes server-bounded lists a design
+  rule, `visual-regression-check` 1.1.0 records the network in its capture
+  pass, `merge-request-review` 1.2.0 and the `code-reviewer` agent flag
+  unbounded lists and whole-collection widgets; all point to the same budget.
+  New eval scenario `validating-features-end-to-end/hard-unbounded-list-green-suite`.
+  Cause: a delivery green on tests, typecheck, lint and screenshots shipped a
+  list endpoint returning every row of a large table, and the owner found the
+  slowness by using the screen.
 - **`adversarial-feature-challenge` 1.2.0**: finding nothing is a valid result
   once the personas and layers of its exit condition are covered.
 - Five skills no longer load their script's maintainer test procedure; it lives

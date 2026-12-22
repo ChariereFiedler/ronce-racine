@@ -1,9 +1,9 @@
 ---
 name: frontend-fullstack-implementation
 description: Use when implementing a frontend feature end-to-end - "implement the frontend for X", "add the X page", "implémente le frontend pour X", "ajoute la page X", structuring types/state/logic/UI layers, adding data-testid attributes, or avoiding subscription leaks. Use for any new screen or interactive component once the spec exists.
-version: 1.1.0
+version: 1.2.0
 metadata:
-  last-reviewed: 2026-12-07
+  last-reviewed: 2026-12-22
   category: frontend
 ---
 
@@ -28,7 +28,7 @@ A frontend feature is built in **strictly separated layers**, in order, from mod
 4. **page** - routing + selecting the state to display
 5. **components** - pure presentation, driven by props
 
-Two non-negotiable cross-cutting disciplines: **`data-testid` on every locator** (nothing is testable without a stable anchor) and **cleanup of every subscription** (a `subscribe`/`watch`/listener without teardown leaks). Logic **never** descends into the component.
+Three non-negotiable cross-cutting disciplines: **`data-testid` on every locator** (nothing is testable without a stable anchor), **cleanup of every subscription** (a `subscribe`/`watch`/listener without teardown leaks), and **lists bounded by the server** (a list endpoint is paged, filtered and sorted server-side; a widget asks the server for exactly what it shows). Logic **never** descends into the component.
 
 ## Context to gather (before acting)
 
@@ -48,7 +48,8 @@ Two non-negotiable cross-cutting disciplines: **`data-testid` on every locator**
 - [ ] 5. components: pure presentation, typed props, no direct store access
 - [ ] 6. data-testid on every locator (page, each state, each interactive element, list items)
 - [ ] 7. cleanup: every subscription / watch / listener has its teardown
-- [ ] 8. validation: tests + typecheck + lint run, output pasted
+- [ ] 8. bounded lists: server-side paging/filter/sort, widgets fetch only what they show
+- [ ] 9. validation: tests + typecheck + lint run, output pasted; payload and open time measured
 ```
 
 ### 0. Root cause and what already exists
@@ -96,13 +97,23 @@ Every subscription has an explicit teardown, on component unmount:
 - DOM listener / timer → `removeEventListener` / `clearInterval`
 - framework-idiomatic mechanism (destroy signal, teardown hook) → use it systematically
 
-### 8. validation
+### 8. bounded lists
+
+The size of a screen is decided by the queries behind it, not by the test data:
+- **list endpoint**: a page size with a cap the client cannot lift, filter and sort as query parameters executed by the query, a cursor or total in the response - never the whole table
+- **no client-side filter/sort/find/slice over a collection fetched whole**: push the predicate into the query
+- **secondary widgets ask for what they show**: an entity switcher asks for the neighbours of the current item under the current filter and sort; a badge or counter asks for a count; a dropdown searches with a limit. None of them reuses the full list endpoint
+- if the backend lacks the bounded route, add it (or flag the gap) - do not compensate in the store
+
+### 9. validation
 
 ```bash
 npm run test       # or the project equivalent
 npm run typecheck
 npm run lint
 ```
+
+Then measure what the screen costs - size of each API response, cold open and in-app navigation time - with the performance budget of `validating-features-end-to-end` (its single source: budgets, probe, method), and paste the numbers.
 
 ## Templates
 
@@ -118,6 +129,9 @@ npm run lint
 | "The subscription will clean itself up" | No: it leaks, accumulates callbacks and triggers updates on an unmounted component. Explicit teardown. |
 | "Empty / error state, I'll do it later" | The 4 missing states are the most frequent regressions. All 4 from the page onward. |
 | "The component accesses the store just to be faster" | Presentation↔state coupling: the component becomes untestable in isolation. Props in, events out. |
+| "The list is small, I'll filter it client-side" | Small on the seed. In production the screen downloads the whole table on every open. The query filters, sorts and pages. |
+| "The switcher can reuse the list endpoint to find previous/next" | Every detail page then downloads the collection to show two neighbours. Ask the server for the neighbours. |
+| "Tests, typecheck and lint are green, so it's done" | None of them measures bytes or milliseconds. Measure the payload and the open time before announcing it. |
 
 ## Exit condition
 
@@ -128,7 +142,9 @@ npm run lint
 - [ ] `data-testid` on every locator (interactive + list items)
 - [ ] Every subscription/watch/listener has a teardown; grep of subscriptions without cleanup = 0
 - [ ] No orphaned component; zero logic in templates
+- [ ] Every list endpoint the screen calls is paged, filtered and sorted server-side with a capped page size; no widget downloads a collection to show a neighbour or a count
 - [ ] Tests + typecheck + lint run, output pasted - never "it should pass"
+- [ ] Response sizes, cold open and in-app navigation time measured per the performance budget of `validating-features-end-to-end`, numbers pasted
 
 ## Tooling
 
