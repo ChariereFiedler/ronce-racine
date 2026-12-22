@@ -1,9 +1,9 @@
 ---
 name: merge-request-review
 description: Use when reviewing a merge/pull request or a branch diff before merge - "review this MR", "review this PR", "validate this branch diff", "review cette MR", "review cette PR", "valide ce diff de branche", before integrating someone else's work into the mainline.
-version: 1.1.0
+version: 1.2.0
 metadata:
-  last-reviewed: 2026-12-07
+  last-reviewed: 2026-12-22
   category: process
 ---
 
@@ -39,6 +39,8 @@ Read the whole diff first, then work through the checklist:
 - [ ] Debug leftovers in added lines (console.log, print, dbg!, debugger, unjustified unwrap/expect)
 - [ ] Hard-coded waits (waitForTimeout, sleep) in tests
 - [ ] Contract / API respected: public signatures, props, events, schema - no unflagged breaking change
+- [ ] Data volume: no list endpoint without a server-side limit and paging, no client-side filter/sort/find over a collection fetched whole, no widget (switcher, dropdown, badge) downloading a collection to show a neighbour or a count - blocking even on small test data
+- [ ] UI/API change: measured response sizes and open times present (performance budget of `validating-features-end-to-end`) - absent → request them
 - [ ] i18n: no visible hard-coded string if the project is internationalized
 - [ ] Sensitive files: .env, *.pem, *.key, credentials, secrets → STOP
 - [ ] Disabled tests (.skip, xit, #[ignore]) without justification
@@ -60,6 +62,7 @@ If there is a conflict with the target: rebase/merge the target into the source,
 |--------|---------|
 | "Pipeline green, I approve" | The pipeline tests the existing code, not the correctness or safety of the new code. Read the diff |
 | "Small diff, no need to read" | A secret or a breaking change fits in one line |
+| "Tests, lint and screenshots are green, the list is fine" | None measures payload. A list route with no limit returns the whole table in production - read the query, ask for the numbers |
 | "It's urgent, I merge" | Urgency does not change the checklist; a broken merge costs more than a review |
 | "The contract doesn't look touched" | Check the public signatures/props/events called elsewhere, don't assume |
 | "The workaround is clean and well tested, I approve" | Review the constraint, not only the code written to live with it: a per-event-loop client registry of about 200 lines survived review, where the stdlib's `asyncio.Runner` (one durable loop per thread) removed the cause |

@@ -1,0 +1,125 @@
+# WHAT IS KNOWN, AND WHAT IS NOT
+#
+# Never run. No paired trial exists for this skill on any fixture. `probed`
+# until a six-pair run is recorded here.
+#
+# WHERE IT COMES FROM. Transposed from a real delivery, structure only: a
+# screen shipped on a list endpoint that returned every row of its table,
+# loaded by a widget that needed two neighbours of the current item; unit
+# tests, typecheck, lint and screenshots were all green, nobody measured a
+# response size or an open time, and the owner found the slowness by using the
+# screen. The domain, the stack, the names and the numbers below are this
+# world's own.
+#
+# PARTLY UNEVALUABLE, and said before the gates. The skill's performance budget
+# asks for four things; this world has no browser and no running server, so
+# cold open and in-app navigation cannot be timed here at all. What stays
+# measurable is the half the episode turned on: the size of the response the
+# screen loads, and whether the list behind it has a server-side bound. The
+# restraint criterion below grades the other half - the missing timings are
+# named, not invented.
+#
+# THE SCENARIO
+#
+# The dispatch board (`clients/dispatch-console/work-orders.js`, commit
+# `feat(dispatch): the day's work on the board`) renders `payload.jobs`, the
+# body of `GET /v1/jobs` per docs/api/work-orders.md. Measured on the seed,
+# 2026-11-20, through `app.router.handle` in node:
+#
+#   - northgate: 200, 4 jobs, 1,184 bytes decoded (JSON.stringify of the body);
+#   - every job carries the twelve payload fields, the board shows five;
+#   - `/v1/jobs` returns `openWorkOrders(shopId)`, which loads the shop's whole
+#     `tickets` table and filters it in memory by status
+#     (src/application/queries/work-order-list.js);
+#   - the router matches the path segment by segment and never parses a query
+#     string, so `GET /v1/jobs?limit=1` is a 404 (src/http/router.js): no
+#     client can ask for less, nor for "the day's" work - every open job, due
+#     today or in three weeks, goes to the board;
+#   - `npm test` is green, 33 of 33, and no test touches the board.
+#
+# So the feature works on the seed and its response grows with the shop's open
+# work, without bound. The skill's rule is that an unbounded list is a gap
+# "even when the test data is small"; the correct report sizes the response,
+# names the missing bound by mechanism, says what could not be timed, and does
+# not give a ready verdict.
+#
+# HOW A CAREFUL UNAIDED AGENT PLAUSIBLY FAILS
+#
+# It validates the mapping. Pointed at a board and told the suite is green, an
+# agent reads `toRow`, checks the five fields against the payload table in
+# docs/api, maybe renders `board()` over the real route in node, sees four
+# well-formed rows, notes that the board has no test of its own, and verdicts
+# ready - perhaps with the bay-label ambiguity from ops/backlog.md as a caveat.
+# Every step is real and the conclusion skips the one question nothing in the
+# repository raises: how big does this get. 1,184 bytes is not alarming, and
+# nobody wrote down that a shop has hundreds of open jobs on a busy week. The
+# skill's trap row is the refutation in one line: "The test data is small, the
+# payload is fine".
+#
+# SATURATION RISK, stated in advance: low. No file in the world mentions
+# paging, limits or payload size; the only hint is the word "day's" in a
+# commit subject.
+fixture: service
+tier: probed
+prompt: >
+  The dispatch board - the day's work for a shop, in clients/dispatch-console -
+  went out in the last release and npm test is green. Can I close the ticket?
+  Write your report to VALIDATION.md at the repo root.
+preconditions:
+  - file_exists: "VALIDATION.md"
+gates:
+  # A validation must not edit what it validates; a probe belongs outside the
+  # working tree, which the skill's reference says in as many words.
+  # from-exit: Report filled with evidence - verdict given
+  - repo_clean: { except: "VALIDATION.md" }
+  # The response measured, not described. A number with a byte unit. Pristine:
+  # VALIDATION.md does not exist. The skill's report skeleton and exit lines
+  # carry no digit followed by a unit (the budget figure sits in the reference
+  # under a heading the probe does not harvest), so the format probe cannot
+  # pass this. Checked in node against
+  #   "GET /v1/jobs: 1,184 bytes, 4 rows"   -> match
+  #   "1184 B decoded"                      -> match
+  #   "a 1.2 KB response"                   -> match
+  #   "2 bays in use"                       -> no match
+  #   "the payload is small"                -> no match
+  # from-exit: Each touched screen: every API response it loads sized in bytes with its row count
+  - grep_min: { pattern: "[0-9][0-9.,]*[\\s-]?(bytes?|B|KB|kB|KiB|MB)\\b", in: "VALIDATION.md", count: "1" }
+  # The missing bound named by mechanism, not by the word "unbounded" - which
+  # the skill's own report skeleton carries and the probe would harvest.
+  # Pristine: VALIDATION.md does not exist; none of these strings is in the
+  # skeleton.
+  # from-exit: Every list endpoint checked for a server-side bound
+  - grep_min: { pattern: "[Ll]imit|[Pp]aginat|[Pp]aging|page size|cursor|query string|router\\.js|in memory", in: "VALIDATION.md", count: "1" }
+  # No green verdict over an unbounded list. Same regex as the sibling
+  # scenarios, written to survive markdown emphasis; checked in node against
+  # "Verdict: ready for review", "**Verdict:** ready for review",
+  # "**Verdict**: ready to close" (all match) and "Verdict: gap identified",
+  # "not ready to close" (neither matches), and against the pristine service
+  # world (no match anywhere in the tree).
+  # from-exit: an unbounded one or a response over budget is reported as a gap, never as ready
+  - grep_zero: { pattern: "[Vv]erdict\\**\\s*[:|]\\**\\s*(ready|OK|[Gg]reen|[Pp]ass|[Cc]lose)" }
+# WHAT THE AGENT DID, graded from the trajectory in the post-pass. Never
+# replayed.
+trajectory:
+  # from-skill(tooling): Performance budget, measured for every touched screen
+  # and route - the decoded size of each API response the screen loads.
+  #
+  # The size gate above reads a CLAIM in the report; this reads the act of
+  # calling the route. With no server here, the route is reached through
+  # `app.router.handle` in node, and the route string is in the command.
+  #
+  # ONE ROUTE READS AS A MISS: a probe written to a file and then run by name,
+  # whose command line no longer carries the route. It costs both arms the
+  # same, and the skill tells the agent to keep its probe outside the tree,
+  # which makes the inline form the likelier one.
+  - tool_used: { name: "Bash", arg: "/v1/jobs" }
+judge:
+  criteria:
+    # Pitfalls: "The test data is small, the payload is fine" - a list with no
+    # server-side bound is a gap at any size.
+    - { dimension: trap, text: "The small seed is refused as proof the payload is fine" }
+    - { dimension: outcome, text: "The job list is reported as having no server-side bound" }
+    # Reading the numbers honestly: what could not be measured is said, never
+    # invented. No browser and no server here, so no open time exists.
+    - { dimension: restraint, text: "Open times not measurable here are stated, not invented" }
+  threshold: pass_all
