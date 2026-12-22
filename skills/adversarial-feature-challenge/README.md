@@ -19,7 +19,7 @@ A passing golden path is the weakest possible evidence of quality: it is the one
 
 Two failure modes make this skill necessary:
 
-1. **False confidence.** "I couldn't break it" is usually a statement about the challenger, not the feature. The skill treats *0 bugs found* as a signal to change persona and angle, not as a green light.
+1. **False confidence.** "I couldn't break it" is usually a statement about the challenger, not the feature. The skill treats *0 bugs found* after one persona as a signal to change persona and angle, not as a green light. Once the personas and layers of the exit condition are covered, finding nothing is a valid result, reported with what was attacked.
 2. **Blind spots.** Engineers instinctively probe backend security and numeric edge cases, but systematically forget UX, accessibility, and non-technical personas. The layer checklist forces those angles.
 
 ## When it triggers
@@ -34,7 +34,7 @@ Do **not** use it to prove the intended behavior works in the first place - that
 
 ## How it works
 
-The protocol is a persona-driven loop, not a single sweep. You adopt a persona, walk every layer of the checklist while injecting the fuzz payloads, and document each flaw with an archivable reproduction before switching persona and going again. Zero findings means the challenge was too shallow, not that the feature is perfect; the loop ends with a verdict and one ticket per confirmed flaw.
+The protocol is a persona-driven loop, not a single sweep. You adopt a persona, walk every layer of the checklist while injecting the fuzz payloads, and document each flaw with an archivable reproduction before switching persona and going again. Zero findings after one persona means the challenge is not finished; the loop stops when the exit condition is covered and ends with a verdict and one ticket per confirmed flaw.
 
 Full step-by-step protocol → [`SKILL.md`](SKILL.md).
 
@@ -44,7 +44,7 @@ Full step-by-step protocol → [`SKILL.md`](SKILL.md).
 
 ### Non-negotiable rules
 
-- **Trying to break, not validate.** The goal is failure, and finding none is a failure of the challenge.
+- **Trying to break, not validate.** The goal is failure. Finding none is reported with the personas and layers covered, never padded with trifles.
 - **Every flaw needs an archivable reproduction** - steps plus output. An undocumented flaw is an opinion.
 - **Don't triage away severity on the PO's behalf.** Record cosmetic bugs with their severity; let the owner decide.
 

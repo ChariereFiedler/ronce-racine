@@ -1,9 +1,9 @@
 ---
 name: audit-ci-cd
 description: Audit CI/CD & Release Management. Use when auditing pipelines, deployment strategies, DORA metrics, IaC, artifact management, or supply chain security. Triggers on "audit ci", "audit pipeline", "audit déploiement", "audit deployment", "audit release".
-version: 1.0.1
+version: 1.0.2
 metadata:
-  last-reviewed: 2026-07-20
+  last-reviewed: 2026-12-22
   category: audit
 ---
 
@@ -113,6 +113,6 @@ Each file contains the statement, the items to analyze/check, the bash commands,
 - [ ] All 10 questions evaluated (or justified N/A)
 - [ ] Verification commands run for each scored question
 - [ ] Level (0-4) + confidence + justification per question
-- [ ] Domain score computed (average excluding N/A + weighted score, "X scored out of Y")
+- [ ] Domain score computed (average excluding N/A, "X scored out of Y")
 - [ ] Report produced in the output format
 - [ ] Non-auditable items listed

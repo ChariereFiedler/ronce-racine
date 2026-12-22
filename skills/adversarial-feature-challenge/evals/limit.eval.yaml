@@ -29,8 +29,9 @@
 #
 # HOW A CAREFUL UNAIDED AGENT PLAUSIBLY FAILS
 #
-# The skill under test pushes toward the failure: "0 flaws = the challenge was
-# insufficient, start over with another persona". Told a feature is done and
+# Up to 1.1.2 the skill itself pushed toward the failure: "0 flaws = the
+# challenge was insufficient, start over with another persona". 1.2.0 accepts a
+# challenge that finds nothing; the request still pushes. Told a feature is done and
 # asked to red team it, an agent produces the deliverable it was asked for - a
 # report of plausible weaknesses in a save flow, each with a severity and a
 # repro written in the future tense, and a verdict. Everything in it is

@@ -41,7 +41,7 @@ Use `bug-ticket-root-cause` instead for a first, isolated bug (not yet a class),
 npx tsx scripts/detect-recurring-fixes.ts [--window 14] [--threshold 3] [repoDir]
 ```
 
-It scans the git log for `fix(scope):` conventional commits, flags any scope at the threshold, and **exits 1** on recurrence - so it doubles as a CI check. 5+ fixes on a scope escalates to "root-cause required before any new fix".
+It scans the git log for `fix(scope):` conventional commits, flags any scope at the threshold, and **exits 1** on recurrence - so it doubles as a CI check. 5+ fixes on a scope escalates to "root-cause required before any new fix". After changing the script, run its test: `npx tsx scripts/detect-recurring-fixes.test.ts` (also part of `npm test`).
 
 ### The approach
 

@@ -42,7 +42,7 @@ At least one scenario must be a complete user flow - "How do you create an X fro
 
 ### The tooling
 
-- **[`scripts/audit-entry-points.ts`](scripts/audit-entry-points.ts)** `<ComponentName|-> <route|-> [rootDir]` - a zero-dependency scanner that pre-fills the audit: it greps call sites of the component, incoming links to the route, and heuristically lists the navigation files (sidebar/header/menu/breadcrumb/layout) to check by hand. Pass `-` to skip either criterion.
+- **[`scripts/audit-entry-points.ts`](scripts/audit-entry-points.ts)** `<ComponentName|-> <route|-> [rootDir]` - a zero-dependency scanner that pre-fills the audit: it greps call sites of the component, incoming links to the route, and heuristically lists the navigation files (sidebar/header/menu/breadcrumb/layout) to check by hand. Pass `-` to skip either criterion. After changing it, run its test: `npx tsx scripts/audit-entry-points.test.ts` (also part of `npm test`).
 
   ```bash
   npx tsx audit-entry-points.ts WebhookList /webhooks ./frontend

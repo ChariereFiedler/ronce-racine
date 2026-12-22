@@ -1,9 +1,9 @@
 ---
 name: audit-report
 description: Use when consolidating audit results into a report or reformatting existing audit findings - template and scoring rules for the consolidated audit report. Standalone or as reference for the orchestrator. Triggers on "audit report", "rapport audit", "consolider audit", "consolidate audit", "reformat audit findings".
-version: 1.0.2
+version: 1.0.3
 metadata:
-  last-reviewed: 2026-09-04
+  last-reviewed: 2026-12-22
   category: audit
 ---
 
@@ -70,6 +70,8 @@ Read that file to apply the exact weights and thresholds. Summary:
 
 ## Prioritization rules
 
+For a finding tied to a question code, the criticality in its domain grid sets the priority; these tables restate the common cases. Two exceptions stay MUST whatever the grid says: a security score of 0-1 and a GDPR compliance score of 0-1.
+
 | Criterion | MUST priority |
 |---------|--------------|
 | Security score 0-1 | Always MUST |
@@ -77,21 +79,21 @@ Read that file to apply the exact weights and thresholds. Summary:
 | No tests in CI | MUST |
 | No tested backup | MUST |
 | No production monitoring | MUST |
+| No input validation | MUST |
+| Coverage < 50% | MUST |
 | GDPR compliance score 0-1 | MUST (legal obligation) |
 
 | Criterion | SHOULD priority |
 |---------|----------------|
-| Coverage < 50% | SHOULD |
 | No ADR | SHOULD |
-| No input validation | SHOULD |
 | CI pipeline > 15 min | SHOULD |
+| No DORA metrics | SHOULD (QA-14); COULD for a single metric (ci-03 to ci-05) |
+| No data catalog | SHOULD |
+| No FinOps | SHOULD |
 
 | Criterion | COULD priority |
 |---------|---------------|
 | No chaos testing | COULD |
-| No DORA metrics | COULD |
-| No data catalog | COULD |
-| No FinOps | COULD |
 
 ## Report template
 
@@ -116,8 +118,8 @@ Read that file to apply the exact weights and thresholds. Summary:
 ## Maturity radar
 
 ```
-                    CI/CD (X.X)
-                       *
+  Front Perf (X.X)  CI/CD (X.X)
+                 *     *
                     *     *
   Compliance (X.X) *       * Testing (X.X)
                   *    +    *
@@ -142,6 +144,7 @@ Read that file to apply the exact weights and thresholds. Summary:
 | Architecture & Availability | X.X/4 | [level] | X |
 | Code & Data Quality | X.X/4 | [level] | X |
 | Compliance & Governance | X.X/4 | [level] | X |
+| Frontend Performance | X.X/4 | [level] | X |
 
 ---
 

@@ -5,6 +5,8 @@ SKILL.md is the procedure an agent has to follow. No pointer is left in
 the skill, because in a repository where it is installed this file is
 not there and the pointer would dangle.
 
+- 1.0.5 (2026-12-22) - the maintainer's test procedure moved to the README
+
 - 1.0.4 (2026-09-04) - a pre-existing red suite no longer forbids every commit.
   "A missing box = no commit" had no notion of a failure the diff did not
   cause, so read literally the checklist blocked every commit in a repository

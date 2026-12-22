@@ -35,11 +35,11 @@ Full step-by-step protocol → [`SKILL.md`](SKILL.md).
 
 ### The helper script
 
-[`scripts/sweep.ts`](scripts/sweep.ts) is a read-only, dependency-free heuristic scan (`npx tsx scripts/sweep.ts [path]`). It walks the source tree and counts broad signals: flagged debt (TODO/FIXME, lint suppressions), debug leftovers, fragile or disabled tests, swallowed errors, potential secret patterns, and oversized files. It writes nothing - it just prints counts for the skill to triage into tickets (one per cause).
+[`scripts/sweep.ts`](scripts/sweep.ts) is a read-only, dependency-free heuristic scan (`npx tsx scripts/sweep.ts [path]`). It walks the source tree and counts broad signals: flagged debt (TODO/FIXME, lint suppressions), debug leftovers, fragile or disabled tests, swallowed errors, potential secret patterns, and oversized files. It writes nothing - it just prints counts for the skill to triage into tickets (one per cause). After changing it, run its test: `npx tsx scripts/sweep.test.ts` (also part of `npm test`).
 
 ### Red flags that mean STOP
 
-An Edit/Write on a code file, a `git commit`, or a "recommendation" with no ticket number against it - any of these means the sweep has drifted out of detection.
+An Edit/Write on a code file, a `git commit`, or a "recommendation" with no ticket number against it (causes listed as capped excepted) - any of these means the sweep has drifted out of detection.
 
 ## Worked example
 
