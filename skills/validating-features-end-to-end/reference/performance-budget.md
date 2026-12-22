@@ -92,7 +92,9 @@ const page = await context.newPage()
 const calls = []
 const inFlight = new Set()
 let lastActivity = Date.now()
-const isApi = (request) => ['fetch', 'xhr'].includes(request.resourceType())
+// `document` too: a server-rendered list ships its rows in the page itself.
+const isMeasured = (request) => ['document', 'fetch', 'xhr'].includes(request.resourceType())
+const isRedirect = (response) => response.status() >= 300 && response.status() < 400
 const label = (request) => request.method() + ' ' + request.url()
 
 page.on('request', (request) => {
@@ -101,14 +103,14 @@ page.on('request', (request) => {
   lastActivity = Date.now()
 })
 page.on('requestfailed', (request) => {
-  if (isApi(request)) calls.push({ status: 'FAILED', route: label(request) })
+  if (isMeasured(request)) calls.push({ status: 'FAILED', route: label(request) })
   inFlight.delete(request)
   lastActivity = Date.now()
 })
 page.on('requestfinished', async (request) => {
   lastActivity = Date.now()
-  if (isApi(request)) {
-    const response = await request.response()
+  const response = isMeasured(request) ? await request.response() : null
+  if (response && !isRedirect(response)) {
     const body = await response.body().catch(() => null)
     calls.push({ status: response.status(), route: label(request), bytes: body?.length,
       ms: Math.round(request.timing().responseEnd) })
@@ -138,6 +140,7 @@ if (clickSelector) {
     throw new Error('ready-selector already matches before the click: use one only the target screen has')
   }
   const navStart = Date.now()
+  lastActivity = navStart // or settle() returns before a request fired just after the click
   await page.click(clickSelector)
   await page.locator(readySelector).waitFor()
   console.log('in-app navigation to ready:', Date.now() - navStart, 'ms')
@@ -158,7 +161,11 @@ await browser.close()
   delete the file afterwards: it holds credentials.
 - **The ready selector belongs to the target only**: when switching entity, the
   detail container already matches, so select on the target's id or title.
-- `UNREAD`, `FAILED` and `NOT SETTLED` are gaps to report, never a pass.
+- **A request fired after 500 ms of silence is missed** (long debounce, lazy
+  widget): use a ready selector that only its response makes appear.
+- `UNREAD`, `FAILED`, `NOT SETTLED`, an error status (an expired session answers
+  `401` in a few bytes) and a screen with none of the API calls you expect are
+  gaps to report, never a pass.
 
 A single route, no browser:
 `curl -s -o /dev/null -H 'Accept-Encoding: identity' -w '%{size_download} bytes %{time_total}s\n' <url>`.
