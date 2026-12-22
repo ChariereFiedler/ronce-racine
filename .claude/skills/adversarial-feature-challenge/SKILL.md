@@ -1,9 +1,9 @@
 ---
 name: adversarial-feature-challenge
 description: Use when a feature is "done" and needs adversarial stress-testing before shipping - "is it really ready", "est-ce vraiment prêt", "find the bugs", "trouve les bugs", "red team", before closing a ticket whose only validation is the golden path passing.
-version: 1.1.2
+version: 1.2.0
 metadata:
-  last-reviewed: 2026-09-04
+  last-reviewed: 2026-12-22
   category: feature
 ---
 
@@ -19,7 +19,7 @@ metadata:
 
 ## Principle
 
-- **You try to break, not to validate.** 0 bugs found = a bad challenge, not a perfect feature - start over with another persona
+- **You try to break, not to validate.** 0 bugs after one persona says little: switch persona and angle. 0 bugs once every persona and layer of the exit condition is covered is a valid result - report what was attacked, never inflate a trifle into a flaw to have something to show
 - **Proof mandatory**: every flaw = a documented reproduction (steps + curl/SQL/screenshot output), no offhand claims
 - The natural reflex covers backend security and edge cases well; **the systematically forgotten angles are UX, accessibility and non-technical personas** - hence the checklist
 
@@ -35,14 +35,14 @@ metadata:
 1. **Pick a persona** (table below) and attack the feature from its point of view - don't validate, break
 2. **Walk the layers**: go through every block of the checklist, inject `assets/fuzz-payloads.txt` into the inputs
 3. **Document each flaw** in the challenge report: repro steps + output (curl/SQL/screenshot) + severity. The report is a file **in the audited repository** - `CHALLENGE-REPORT.md` at the root unless the project has a place for it - started by copying `templates/challenge-report.md` out of the skill directory, which is read-only and is not the deliverable
-4. **Switch persona** and start over - 0 bugs = insufficient challenge, not a perfect feature. **Stopping after one persona is not a challenge**: the first persona finds what you already suspected, the second finds what you did not. Name each persona explicitly in the report as you go, so the count is visible.
+4. **Switch persona** and start over, until the exit condition is met. **Stopping after one persona is not a challenge**: the first persona finds what you already suspected, the second finds what you did not. Name each persona explicitly in the report as you go, so the count is visible.
 5. **Verdict + tickets**: one ticket per confirmed flaw, rule blocking / improvement / green-light
 
 ## Traps & rationalizations
 
 | Excuse | Reality |
 |--------|---------|
-| "Found nothing, it's solid" | 0 bugs = a bad challenge. Switch persona and angle (UX, a11y, non-tech) |
+| "Found nothing, it's solid" | With which personas, on which layers? Until the exit condition is covered (UX, a11y and non-tech included), it is an unfinished challenge. Once it is, say so and list what was tried |
 | "The golden path passes, we're good" | The golden path is exactly what you do NOT challenge. Attack the edges |
 | "This case will never happen in prod" | Double-click, reload mid-flow, 2 tabs: it happens on day 1. Reproduce it |
 | "It's just a cosmetic bug" | Note the severity in the report, don't decide to discard on the PO's behalf |

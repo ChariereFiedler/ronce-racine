@@ -1,9 +1,9 @@
 ---
 name: detection-sweep
 description: Use when asked to check the whole project and report problems - "check the whole project", "detect the problems", "run a sweep", "vérifie tout le projet", "détecte les problèmes", "lance un sweep", periodic health check of a codebase, before a release audit.
-version: 1.0.4
+version: 1.0.5
 metadata:
-  last-reviewed: 2026-08-08
+  last-reviewed: 2026-12-22
   category: audit
 ---
 
@@ -63,12 +63,12 @@ Table block | status | tickets created, then the list of tickets with numbers, t
 
 - An Edit/Write on a code file during the sweep
 - A `git commit` during the sweep
-- The final report contains "recommendations" with no ticket number against them
+- The final report contains "recommendations" with no ticket number against them (causes listed as capped excepted)
 
 ## Exit condition
 
 - [ ] All detected blocks were run (or explicitly marked skipped in the report)
-- [ ] Each failure has a ticket in the tracker (1 per cause), with repro + error output + files
+- [ ] Each failure has a ticket in the tracker (1 per cause), with repro + error output + files, or is listed as capped in the report
 - [ ] Anti-duplicate checked (`sweep` label) before each creation
 - [ ] **Zero code changes, zero commits** during the sweep
 - [ ] Final report: table block | status | tickets, list of numbers, total and duration
@@ -79,7 +79,5 @@ Workflow directives for the sweep as a whole (state them when invoking the skill
 `--dry-run` (show without creating) · `--quick` (static blocks only) · `--skip <block>` (note it in the report) · `--cap N` (cap on tickets created per pass, default 5).
 
 ## Tooling
-
-- Test procedure: `scripts/sweep.test.ts` - deterministic behavioral test of the script (positive + negative fixture). Run `npx tsx scripts/sweep.test.ts` from the canonical repo after any change to the script (also picked up by `npm test`). Not distributed to target repos.
 
 - `scripts/sweep.ts [path]` - read-only detection sweep (`npx tsx scripts/sweep.ts`); its only argument is the path to scan. Detects: flagged debt (TODO/FIXME, lint suppressions), debug leftovers, fragile/disabled tests, swallowed errors, potential secrets, large files. Produces a report to triage (1 ticket per cause, not per occurrence).

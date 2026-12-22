@@ -31,6 +31,20 @@ checks this file against the tags, the GitHub Releases and npm.
 - **`sql-migrations-discipline` 1.1.0**: a migration holds no business rule,
   every new table has a model, and a backfill, conversion or purge of
   production data ships with a runbook.
+- **`adversarial-feature-challenge` 1.2.0**: finding nothing is a valid result
+  once the personas and layers of its exit condition are covered.
+- Five skills no longer load their script's maintainer test procedure; it lives
+  in each README.
+
+### Fixed
+- **`qa-tester` agent** can edit files: it was told to write tests and add
+  missing `data-testid`s with read-only file tools.
+- **`detection-sweep` 1.0.5**: a cause listed as capped satisfies the exit
+  condition, which contradicted the creation cap.
+- **`audit-report` 1.0.3**: priorities match the domain grids, and Frontend
+  Performance appears in the radar and the score table.
+- **`audit-ci-cd` 1.0.2**: the exit condition no longer asks for a weighted
+  score the skill does not compute.
 
 ## [0.13.0] - 2026-12-07
 

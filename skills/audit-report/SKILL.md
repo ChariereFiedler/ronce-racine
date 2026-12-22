@@ -1,9 +1,9 @@
 ---
 name: audit-report
 description: Use when consolidating audit results into a report or reformatting existing audit findings - template and scoring rules for the consolidated audit report. Standalone or as reference for the orchestrator. Triggers on "audit report", "rapport audit", "consolider audit", "consolidate audit", "reformat audit findings".
-version: 1.0.2
+version: 1.0.3
 metadata:
-  last-reviewed: 2026-09-04
+  last-reviewed: 2026-12-22
   category: audit
 ---
 
@@ -70,6 +70,8 @@ Read that file to apply the exact weights and thresholds. Summary:
 
 ## Prioritization rules
 
+The criticality of the question in its domain grid wins; these tables only restate the common cases.
+
 | Criterion | MUST priority |
 |---------|--------------|
 | Security score 0-1 | Always MUST |
@@ -77,21 +79,21 @@ Read that file to apply the exact weights and thresholds. Summary:
 | No tests in CI | MUST |
 | No tested backup | MUST |
 | No production monitoring | MUST |
+| No input validation | MUST |
 | GDPR compliance score 0-1 | MUST (legal obligation) |
 
 | Criterion | SHOULD priority |
 |---------|----------------|
 | Coverage < 50% | SHOULD |
 | No ADR | SHOULD |
-| No input validation | SHOULD |
 | CI pipeline > 15 min | SHOULD |
+| No DORA metrics | SHOULD |
+| No data catalog | SHOULD |
+| No FinOps | SHOULD |
 
 | Criterion | COULD priority |
 |---------|---------------|
 | No chaos testing | COULD |
-| No DORA metrics | COULD |
-| No data catalog | COULD |
-| No FinOps | COULD |
 
 ## Report template
 
@@ -116,8 +118,8 @@ Read that file to apply the exact weights and thresholds. Summary:
 ## Maturity radar
 
 ```
-                    CI/CD (X.X)
-                       *
+  Front Perf (X.X)  CI/CD (X.X)
+                 *     *
                     *     *
   Compliance (X.X) *       * Testing (X.X)
                   *    +    *
@@ -142,6 +144,7 @@ Read that file to apply the exact weights and thresholds. Summary:
 | Architecture & Availability | X.X/4 | [level] | X |
 | Code & Data Quality | X.X/4 | [level] | X |
 | Compliance & Governance | X.X/4 | [level] | X |
+| Frontend Performance | X.X/4 | [level] | X |
 
 ---
 

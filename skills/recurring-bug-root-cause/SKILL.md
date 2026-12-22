@@ -1,9 +1,9 @@
 ---
 name: recurring-bug-root-cause
 description: Use when fixing a bug in a scope that already received 2+ similar fixes recently, when a second bug of the same class appears elsewhere, or when noticing "this bug again" / "encore ce bug" / repeated fix commits on the same area. Use BEFORE writing the Nth one-line fix.
-version: 1.1.0
+version: 1.1.1
 metadata:
-  last-reviewed: 2026-12-07
+  last-reviewed: 2026-12-22
   category: bug
 ---
 
@@ -26,8 +26,6 @@ metadata:
 Under pressure, the reflex is: ship the one-line fix, promise yourself "I'll create the root-cause ticket later"… and never do it. **The urgent fix may ship first, but the session does not end until the spike leaves a trace** (ticket created, or spike done immediately). "I'll keep it in mind" does not count.
 
 ## Tooling
-
-- Test procedure: `scripts/detect-recurring-fixes.test.ts` - deterministic behavioral test of the script (positive + negative fixture). Run `npx tsx scripts/detect-recurring-fixes.test.ts` from the canonical repo after any change to the script (also picked up by `npm test`). Not distributed to target repos.
 
 - `scripts/detect-recurring-fixes.ts [--window 14] [--threshold 3] [repoDir]` - detects scopes at the threshold from the git log (conventional commits); exit 1 on recurrence → usable as a CI check
 - `templates/postmortem-recidive.md` - short postmortem template with a hypothesis table
