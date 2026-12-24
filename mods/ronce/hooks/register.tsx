@@ -44,7 +44,7 @@ import { policyCandidates } from '../src/policy/locate.ts'
 import { bodyFiles, isIssueSearch } from '../src/policy/issue-command.ts'
 import { isReadableBody } from '../src/policy/ticket.ts'
 import { allowedRuleIds, normalizeCommand } from '../src/policy/normalize.ts'
-import { baseName, expandHome, parentDir, resolvePath } from '../src/policy/paths.ts'
+import { baseName, expandHome, homeDir, parentDir, relativeUnder, resolvePath, slashPath } from '../src/policy/paths.ts'
 import { toRawCall } from '../src/policy/raw-call.ts'
 import { fullOutputPath, planShaping } from '../src/shaping/truncate.ts'
 import { appendCapped, batchPath, toJsonl, toolEvent, turnEvent } from '../src/telemetry/event.ts'
@@ -98,7 +98,7 @@ async function repoRoots($: EngineInterface, cwd: string): Promise<SessionFacts[
   const worktreeRoot = await gitOut($, cwd, ['rev-parse', '--show-toplevel'])
   const commonDir = await gitOut($, cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
   if (!worktreeRoot || !commonDir) return undefined
-  return { worktreeRoot, mainRoot: commonDir.replace(/\/\.git\/?$/, '') }
+  return { worktreeRoot, mainRoot: commonDir.replace(/[\\/]\.git[\\/]?$/, '') }
 }
 
 /** Links the files a linked worktree misses, in the session's worktree and in `.claude/worktrees/*`. */
@@ -193,9 +193,10 @@ async function appendMemo($: EngineInterface, facts: SessionFacts, memo: MemoCon
 
 /** The nearest directory from `dir` up to `root` that holds `marker`; null when none does. */
 async function packageDir($: EngineInterface, dir: string, marker: string, root: string): Promise<string | null> {
-  for (let current = dir; current.startsWith(root); current = parentDir(current)) {
+  for (let current = slashPath(dir); relativeUnder(current, root) !== null; current = parentDir(current)) {
     if (await $.fs.exists(`${current}/${marker}`)) return current
-    if (current === root) break
+    // A root is its own parent: stop there even when `root` itself was never reached.
+    if (relativeUnder(current, root) === '' || parentDir(current) === current) break
   }
   return null
 }
@@ -232,8 +233,9 @@ async function runCheck(
 /** The findings of the checks an edited file calls for, worded for the model's context. */
 async function runEditChecks($: EngineInterface, policy: LoadedPolicy, facts: SessionFacts, file: string): Promise<string[]> {
   const root = facts.roots?.worktreeRoot
-  if (!root || !file.startsWith(`${root}/`)) return []
-  const rel = file.slice(root.length + 1)
+  // git prints `C:/repo` while the edited file comes as `C:\repo\src\a.ts`: a plain prefix test never matched on Windows.
+  const rel = root ? relativeUnder(file, root) : null
+  if (!root || !rel) return []
   const findings: string[] = []
   for (const spec of checksForPath(policy.features.checks.onEdit, rel)) {
     const cwd = await runDirectory($, spec, root, file)
@@ -377,7 +379,7 @@ async function loadSession($: EngineInterface): Promise<Session> {
   // RONCE_SKILL_GATE is read from the environment claude started with: a command the session runs cannot change it.
   const env = {
     CLAUDE_AGENT: await $.env.get('CLAUDE_AGENT'),
-    HOME: await $.env.get('HOME'),
+    HOME: homeDir(await $.env.get('HOME'), await $.env.get('USERPROFILE')),
     PATH: await $.env.get('PATH'),
     RONCE_SKILL_GATE: await $.env.get('RONCE_SKILL_GATE'),
   }

@@ -20,6 +20,17 @@ describe('small helpers', () => {
   it('splits a path without Node', () => {
     expect(parentDir('/home/c/lab/granit-golem')).toBe('/home/c/lab')
     expect(baseName('/home/c/lab/granit-golem/')).toBe('granit-golem')
+    expect(parentDir('/a')).toBe('/')
+    expect(parentDir('/')).toBe('/')
+  })
+
+  it('splits a Windows path, either separator, down to its drive root', () => {
+    expect(parentDir('C:\\Users\\c\\lab\\granit-golem')).toBe('C:\\Users\\c\\lab')
+    expect(parentDir('C:/Users/c/lab/')).toBe('C:/Users/c')
+    expect(parentDir('C:\\Users')).toBe('C:\\')
+    expect(parentDir('C:\\')).toBe('C:\\')
+    expect(baseName('C:\\Users\\c\\lab\\granit-golem\\')).toBe('granit-golem')
+    expect(baseName('C:\\tools\\gh.exe')).toBe('gh.exe')
   })
 
   it('titles a project from its folder name', () => {

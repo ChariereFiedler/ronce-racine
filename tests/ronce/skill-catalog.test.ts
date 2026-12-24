@@ -67,6 +67,11 @@ describe('skill catalog', () => {
     expect(catalogDir('.claude/skills', '/lab/rr/mods/ronce', '/repo', '/home/c')).toBe('/repo/.claude/skills')
     expect(catalogDir('~/skills', '/p', '/repo', '/home/c')).toBe('/home/c/skills')
   })
+
+  it('keeps a Windows absolute source directory instead of joining it to the repository root', () => {
+    expect(catalogDir('C:\\skills', '/p', 'C:\\repo', undefined)).toBe('C:\\skills')
+    expect(catalogDir('~/skills', '/p', 'C:\\repo', 'C:\\Users\\c')).toBe('C:\\Users\\c/skills')
+  })
 })
 
 describe('skill catalog in the policy', () => {

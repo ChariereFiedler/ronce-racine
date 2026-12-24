@@ -4,6 +4,9 @@ import { expect, mock, test } from 'claude-code/testing'
 const CWD = '/repo'
 const BASH_OK = { result: { stdout: 'done', stderr: '', interrupted: false } }
 
+/** A path as the engine handed it, in POSIX form: on Windows the engine resolves `/repo` to `C:\repo`. */
+const posixPath = (path: string): string => path.replace(/^[A-Za-z]:(?=[\\/])/, '').replace(/\\/g, '/')
+
 type SessionIdAnswer = () => { value: string }
 const SESSION_ID: SessionIdAnswer = () => ({ value: 'sess-1' })
 const FAILING_SESSION_ID: SessionIdAnswer = () => {
@@ -25,7 +28,7 @@ function world(
   on('session.surfaces', () => ({ value: ['terminal'] }))
   on('fs.exists', () => ({ value: true }))
   on('fs.read', (_$, e) => {
-    const path = (e as { path: string }).path
+    const path = posixPath((e as { path: string }).path)
     reads.push(path)
     return { value: files[path] ?? JSON.stringify({ version: 1, telemetry: null, ...policy }) }
   })
@@ -38,6 +41,29 @@ test('a shadow rule lets the call through untouched', async ($, on) => {
     ran = e.command
     return BASH_OK
   })
+  const out = await $.tool.call({ tool: 'Bash', command: 'sed -n 1,80p src/main.rs' })
+  expect(out.deny).toBeUndefined()
+  expect(ran).toBe('sed -n 1,80p src/main.rs')
+})
+
+test('a Windows working directory finds its policy: C:\\repo has no "/" to walk up from', async ($, on) => {
+  mock.clock(on)
+  mock.env(on, { USERPROFILE: 'C:\\Users\\test' })
+  on('session.cwd', () => ({ value: 'C:\\repo' }))
+  on('session.id', SESSION_ID)
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  const isPolicy = (e: unknown): boolean => posixPath((e as { path: string }).path).endsWith('/repo/.claude/ronce.json')
+  on('fs.exists', (_$, e) => ({ value: isPolicy(e) }))
+  on('fs.read', (_$, e) => {
+    if (!isPolicy(e)) throw new Error('no such file')
+    return { value: JSON.stringify({ version: 1, telemetry: null, modes: { 'shell-read': 'shadow' } }) }
+  })
+  let ran = ''
+  on('tool.call', { tool: 'Bash' }, (_$, e) => {
+    ran = e.command
+    return BASH_OK
+  })
+  // shell-read is enforced by default: the call goes through only if the project's policy was read.
   const out = await $.tool.call({ tool: 'Bash', command: 'sed -n 1,80p src/main.rs' })
   expect(out.deny).toBeUndefined()
   expect(ran).toBe('sed -n 1,80p src/main.rs')
@@ -100,7 +126,28 @@ test('a long Bash output reaches the model shaped, the whole of it kept on disk'
   const stdout = (out.result as { stdout: string }).stdout
   expect(stdout).toContain('460 lignes retirées sur 500')
   expect(stdout).toContain('/home/test/.claude/ronce/outputs/sess-1/')
-  expect(written.find(w => w.path.startsWith('/home/test/.claude/ronce/outputs/'))?.text).toBe(long)
+  expect(written.find(w => posixPath(w.path).startsWith('/home/test/.claude/ronce/outputs/'))?.text).toBe(long)
+})
+
+test('without HOME, as on Windows, the full output goes under USERPROFILE, never under a ~ folder', async ($, on) => {
+  mock.clock(on)
+  mock.env(on, { USERPROFILE: '/users/test' })
+  on('session.cwd', () => ({ value: CWD }))
+  on('session.id', SESSION_ID)
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  on('fs.exists', () => ({ value: true }))
+  on('fs.read', () => ({ value: JSON.stringify({ version: 1, telemetry: null }) }))
+  const written: string[] = []
+  on('fs.write', (_$, e) => {
+    written.push(posixPath((e as { path: string }).path))
+    return { value: undefined }
+  })
+  const long = Array.from({ length: 500 }, (_, i) => `line ${i} ${'x'.repeat(20)}`).join('\n')
+  on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: long, stderr: '', interrupted: false } }))
+  const out = await $.tool.call({ tool: 'Bash', command: 'cargo build' })
+  expect((out.result as { stdout: string }).stdout).toContain('/users/test/.claude/ronce/outputs/sess-1/')
+  expect(written.some(path => path.startsWith('/users/test/.claude/ronce/outputs/sess-1/'))).toBe(true)
+  expect(written.filter(path => path.includes('/~/'))).toEqual([])
 })
 
 const OPEN_MRS = [11, 12, 13, 14, 15].map(iid => ({ iid, title: `mr ${iid}`, draft: false, labels: [] }))
@@ -134,7 +181,7 @@ function worldWithEnv(on: On, policy: object): void {
   on('session.surfaces', () => ({ value: ['terminal'] }))
   on('fs.exists', () => ({ value: true }))
   on('fs.read', (_$, e) => {
-    const path = (e as { path: string }).path
+    const path = posixPath((e as { path: string }).path)
     return { value: path.endsWith('/.env') ? 'GITLAB_TOKEN=abc\n' : JSON.stringify({ version: 1, telemetry: null, ...policy }) }
   })
 }
@@ -188,11 +235,11 @@ test('a prompt holding a catalog trigger reaches the model with the plugin skill
   on('fs.exists', () => ({ value: true }))
   // The project has no skills of its own; the plugin's catalog holds one.
   on('fs.list', (_$, e) => {
-    const path = (e as { path?: string }).path ?? ''
+    const path = posixPath((e as { path?: string }).path ?? '')
     return { value: path.endsWith('/.claude/skills') ? [] : [{ name: 'detection-sweep', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }] }
   })
   on('fs.read', (_$, e) => {
-    const path = (e as { path: string }).path
+    const path = posixPath((e as { path: string }).path)
     // The gate off: with it, the skill is required and injected instead of named (tested with the gate).
     return { value: path.endsWith('/SKILL.md') ? SWEEP_SKILL : JSON.stringify({ version: 1, telemetry: null, skillGate: null }) }
   })
@@ -263,13 +310,36 @@ test('no context signal when the usage is unavailable', async ($, on) => {
 const runResult = (exitCode: number, stdout: string) =>
   ({ value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
 
-test('an edit that fails a check reaches the model with the finding', async ($, on) => {
-  world(on, {
-    checks: {
-      onEdit: [{ id: 'rustfmt', title: 'rustfmt', match: '\\.rs$', run: ['rustfmt', '--check', '{file}'], timeoutMs: 1000, maxLines: 5 }],
-      background: [],
-    },
+const RUSTFMT_CHECKS = {
+  onEdit: [{ id: 'rustfmt', title: 'rustfmt', match: '\\.rs$', run: ['rustfmt', '--check', '{file}'], timeoutMs: 1000, maxLines: 5 }],
+  background: [],
+}
+
+test('on Windows, an edit under the git root runs its check: git prints C:/repo, the edit names C:\\repo\\src', async ($, on) => {
+  mock.clock(on)
+  mock.env(on, { USERPROFILE: 'C:\\Users\\test' })
+  on('session.cwd', () => ({ value: 'C:\\repo' }))
+  on('session.id', SESSION_ID)
+  on('session.surfaces', () => ({ value: ['terminal'] }))
+  on('fs.exists', () => ({ value: true }))
+  on('fs.read', () => ({ value: JSON.stringify({ version: 1, telemetry: null, checks: RUSTFMT_CHECKS }) }))
+  const checked: string[] = []
+  on('process.run', (_$, e) => {
+    const argv = e.argv
+    if (argv.includes('--show-toplevel')) return runResult(0, 'C:/repo\n')
+    if (argv.includes('--git-common-dir')) return runResult(0, 'C:/repo/.git\n')
+    if (argv[0] !== 'rustfmt') return runResult(1, '')
+    checked.push(argv.join(' '))
+    return runResult(1, 'Diff in C:\\repo\\src\\a.rs at line 3')
   })
+  on('tool.call', { tool: 'Edit' }, () => ({ result: { filePath: 'C:\\repo\\src\\a.rs' } }))
+  const out = await $.tool.call({ tool: 'Edit', file_path: 'C:\\repo\\src\\a.rs', old_string: 'a', new_string: 'b' })
+  expect(checked).toEqual(['rustfmt --check C:\\repo\\src\\a.rs'])
+  expect((out.context ?? []).join('\n')).toContain('ronce/check:rustfmt')
+})
+
+test('an edit that fails a check reaches the model with the finding', async ($, on) => {
+  world(on, { checks: RUSTFMT_CHECKS })
   on('process.run', (_$, e) => {
     const argv = e.argv
     if (argv.includes('--show-toplevel')) return runResult(0, `${CWD}\n`)
@@ -292,7 +362,7 @@ const CREATE = `gh issue create --title "Timeout" --body-file ${BODY_FILE}`
 function ticketWorld(on: On, body: string, policy: object = { ticket: TICKET }, reads: string[] = []): string[] {
   world(on, policy, SESSION_ID, { [BODY_FILE]: body }, reads)
   on('fs.stat', (_$, e) => {
-    const path = (e as { path: string }).path
+    const path = posixPath((e as { path: string }).path)
     return { value: { kind: path === BODY_FILE ? 'file' : 'other', size: body.length, mtimeMs: 0, isLink: false } }
   })
   const ran: string[] = []
@@ -419,11 +489,11 @@ function gateWorld(
   on('session.surfaces', () => ({ value: ['terminal'] }))
   on('fs.exists', () => ({ value: true }))
   on('fs.list', (_$, e) => {
-    const path = (e as { path?: string }).path ?? ''
+    const path = posixPath((e as { path?: string }).path ?? '')
     return { value: path.endsWith('/.claude/skills') ? [] : [{ name: 'detection-sweep', kind: 'dir', size: 0, mtimeMs: 0, isLink: false }] }
   })
   on('fs.read', (_$, e) => {
-    const path = (e as { path: string }).path
+    const path = posixPath((e as { path: string }).path)
     return { value: path.endsWith('/SKILL.md') ? SWEEP_TEXT : JSON.stringify({ version: 1, telemetry: null, ...policy }) }
   })
   const ran: string[] = []

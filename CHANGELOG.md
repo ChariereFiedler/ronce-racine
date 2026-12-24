@@ -68,6 +68,31 @@ feature now includes measuring its response sizes and open times.
 - **`audit-ci-cd` 1.0.2**: the exit condition no longer asks for a weighted
   score the skill does not compute.
 
+### Fixed
+- **`ronce` mod 0.8.1: Windows paths.** Its path helpers assumed POSIX paths,
+  while on Windows the engine hands over `C:\...` paths, git prints `C:/...`,
+  and only `USERPROFILE` is set, not `HOME`. Five effects: `~/` stayed literal,
+  so full outputs and telemetry were written under a `~` folder of every
+  project; the policy lookup split the working directory on `/` alone, found no
+  candidate, and ignored the project's `.claude/ronce.json`; the on-edit checks
+  never ran, the edited `C:\repo\...` file never starting with git's `C:/repo/`;
+  an absolute `C:\...` path was joined to a base; and `parentDir` cut one
+  character at a time. The home falls back to `USERPROFILE`, the helpers take
+  both separators and drive roots, and "is under the root" is asked of one
+  helper (`relativeUnder`) instead of a string prefix. Visible on Linux and
+  macOS too, all harmless: a bare name's parent is `.` (it was the name minus
+  its last character), a trailing `/` of `HOME` is dropped when expanding `~/`,
+  and an empty `HOME` counts as unset; `~\` expands only under a Windows home.
+- **The mod's tests ran on Linux only.** Its engine tests failed on any Windows
+  machine (their doubles matched `/repo` while the engine resolves it to
+  `C:\repo`), and CI never saw it. The doubles compare POSIX forms, and the
+  Windows job now runs `tests/ronce`, `claude plugin validate mods/ronce` and
+  `claude plugin test mods/ronce`. The portability gate sweeps the mod's tree
+  and forbids a cut at the last `/` alone, an absolute-path test on `/` alone,
+  a prefix test against `` `${dir}/` `` in shipped code, and `HOME` read
+  without a fallback; every rule now carries an example it must flag and one
+  it must let through, checked on each run.
+
 ## [0.13.0] - 2026-12-07
 
 Minor, not patch: the marketplace gains six plugins. One rule stops being

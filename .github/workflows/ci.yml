@@ -173,6 +173,23 @@ jobs:
           if ($cmd -notmatch 'truncate-bash-output\.mjs') { throw "the wrapper lost its helper: $cmd" }
           Write-Host $cmd
 
+      # The ronce mod was only tested on Linux, under paths such as /repo. On
+      # Windows the engine hands it C:\... paths and no HOME, git prints C:/...,
+      # and every path helper of the mod assumed "/": its engine tests failed
+      # on any Windows machine while every job here was green.
+      # tests/ronce is pure (no process, no link), so it runs here as is.
+      - name: ronce mod pure modules, under Windows paths
+        run: npx vitest run tests/ronce
+
+      - name: Install the Claude Code CLI (plugin validate and test, no auth)
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: ronce mod manifest, on Windows
+        run: claude plugin validate mods/ronce
+
+      - name: ronce mod tests in the engine, on Windows
+        run: claude plugin test mods/ronce
+
       # Deliberately NOT the full vitest suite: it shells out to ln -s, bash
       # stubs and git worktree, so a Windows failure there would report on the
       # test harness rather than on the product. What ships is covered above;
